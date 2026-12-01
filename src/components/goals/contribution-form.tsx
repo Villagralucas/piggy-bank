@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MoneyInput } from "@/components/money-input";
 import { addContribution } from "@/app/dashboard/goals/actions";
+import { errorMessage } from "@/lib/action-error";
 
 export function ContributionForm({ goalId }: { goalId: string }) {
   const [amount, setAmount] = useState("");
@@ -22,7 +23,7 @@ export function ContributionForm({ goalId }: { goalId: string }) {
         toast.success(sign === 1 ? "Ahorro agregado" : "Retiro registrado");
         setAmount("");
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Error al actualizar la meta");
+        toast.error(errorMessage(err, "Error al actualizar la meta"));
       }
     });
   }

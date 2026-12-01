@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/confirm-dialog";
+import { errorMessage } from "@/lib/action-error";
 
 export function DeleteButton({
   id,
@@ -27,7 +28,7 @@ export function DeleteButton({
         await action(id);
         toast.success("Eliminado");
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No se pudo eliminar");
+        toast.error(errorMessage(err, "No se pudo eliminar"));
       }
     });
   }

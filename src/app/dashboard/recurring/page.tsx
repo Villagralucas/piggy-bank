@@ -26,6 +26,7 @@ export default async function RecurringPage() {
   let categoriesList: Category[];
   let rules: RecurringTransaction[];
   let missingTable = false;
+  let loadFailed = false;
 
   if (await isDemo()) {
     accountsList = demoStore.getAccounts();
@@ -41,7 +42,9 @@ export default async function RecurringPage() {
     accountsList = (accounts ?? []) as Account[];
     categoriesList = (categories ?? []) as Category[];
     rules = (recurring ?? []) as RecurringTransaction[];
-    missingTable = !!error;
+    missingTable = error?.code === "PGRST205" || error?.code === "42P01";
+    loadFailed = !!error && !missingTable;
+    if (loadFailed) console.error("recurring_transactions:", error);
   }
 
   const accountMap = new Map(accountsList.map((a) => [a.id, a]));
@@ -91,14 +94,18 @@ export default async function RecurringPage() {
               Se cargan solos en Movimientos el día que elegiste de cada mes.
             </p>
           </div>
-          <RecurringDialog accounts={accountsList} categories={categoriesList} />
+          <RecurringDialog accounts={accountsList} categories={categoriesList} disabled={missingTable || loadFailed} />
         </CardHeader>
         <CardContent>
           {missingTable ? (
             <p className="text-sm text-muted-foreground">
               Falta crear la tabla en Supabase. Corré el archivo{" "}
               <code className="rounded bg-muted px-1.5 py-0.5 text-xs">supabase/003-gastos-fijos.sql</code>{" "}
-              en el SQL Editor y recargá.
+              en el SQL Editor de Supabase y recargá. Hasta entonces no se pueden cargar fijos.
+            </p>
+          ) : loadFailed ? (
+            <p className="text-sm text-muted-foreground">
+              No pudimos traer tus gastos fijos. Recargá la página en un rato.
             </p>
           ) : accountsList.length === 0 ? (
             <p className="text-sm text-muted-foreground">

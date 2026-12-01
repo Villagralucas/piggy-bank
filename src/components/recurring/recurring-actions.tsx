@@ -6,6 +6,7 @@ import { Pause, Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deleteRecurring, setRecurringActive } from "@/app/dashboard/recurring/actions";
 import { useConfirm } from "@/components/confirm-dialog";
+import { errorMessage } from "@/lib/action-error";
 
 export function RecurringActions({ id, active }: { id: string; active: boolean }) {
   const [pending, startTransition] = useTransition();
@@ -14,10 +15,14 @@ export function RecurringActions({ id, active }: { id: string; active: boolean }
   function toggle() {
     startTransition(async () => {
       try {
-        await setRecurringActive(id, !active);
+        const { error } = await setRecurringActive(id, !active);
+        if (error) {
+          toast.error(error);
+          return;
+        }
         toast.success(active ? "Pausado" : "Reanudado");
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No se pudo actualizar");
+        toast.error(errorMessage(err, "No se pudo actualizar"));
       }
     });
   }
@@ -30,10 +35,14 @@ export function RecurringActions({ id, active }: { id: string; active: boolean }
     if (!ok) return;
     startTransition(async () => {
       try {
-        await deleteRecurring(id);
+        const { error } = await deleteRecurring(id);
+        if (error) {
+          toast.error(error);
+          return;
+        }
         toast.success("Eliminado");
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No se pudo eliminar");
+        toast.error(errorMessage(err, "No se pudo eliminar"));
       }
     });
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,15 +24,18 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MoneyInput } from "@/components/money-input";
 import { createRecurring } from "@/app/dashboard/recurring/actions";
+import { errorMessage } from "@/lib/action-error";
 import type { Account, Category, TransactionType } from "@/lib/types";
 import { Plus } from "lucide-react";
 
 export function RecurringDialog({
   accounts,
   categories,
+  disabled = false,
 }: {
   accounts: Account[];
   categories: Category[];
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -47,15 +50,22 @@ export function RecurringDialog({
     [categories, type],
   );
 
-  function handleSubmit(formData: FormData) {
+  // onSubmit (not <form action>) so the fields aren't cleared when saving fails.
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
     formData.set("type", type);
     startTransition(async () => {
       try {
-        await createRecurring(formData);
+        const { error } = await createRecurring(formData);
+        if (error) {
+          toast.error(error, { duration: 8000 });
+          return;
+        }
         toast.success(type === "expense" ? "Gasto fijo guardado" : "Ingreso fijo guardado");
         setOpen(false);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No se pudo guardar");
+        toast.error(errorMessage(err, "No se pudo guardar"));
       }
     });
   }
@@ -64,14 +74,14 @@ export function RecurringDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button size="sm" disabled={accounts.length === 0}>
+          <Button size="sm" disabled={disabled || accounts.length === 0}>
             <Plus className="size-4" />
             Nuevo fijo
           </Button>
         }
       />
       <DialogContent>
-        <form action={handleSubmit}>
+        <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>Nuevo gasto o ingreso fijo</DialogTitle>
             <DialogDescription>
