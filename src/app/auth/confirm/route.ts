@@ -26,5 +26,5 @@ export async function GET(request: NextRequest) {
 }
 
 function safeNext(value: string | null) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard?bienvenida=1";
 }

@@ -15,7 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { AuthShell } from "@/components/auth-shell";
-import { Eye, PiggyBank, ShieldCheck, Sparkles } from "lucide-react";
+import { Eye, MailCheck, PiggyBank, ShieldCheck, Sparkles } from "lucide-react";
 
 export default function SignupPage() {
   const [email, setEmail] = useState("");
@@ -23,6 +23,7 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [alreadyRegistered, setAlreadyRegistered] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -30,7 +31,7 @@ export default function SignupPage() {
     setError(null);
 
     const supabase = createClient();
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -42,6 +43,13 @@ export default function SignupPage() {
 
     if (error) {
       setError(error.message);
+      return;
+    }
+
+    // With email confirmation on, Supabase doesn't reveal an existing email as
+    // an error: it returns a user with no identities instead.
+    if (data.user && data.user.identities?.length === 0) {
+      setAlreadyRegistered(true);
       return;
     }
 
@@ -67,10 +75,38 @@ export default function SignupPage() {
           </CardHeader>
           <CardContent>
             {done ? (
-              <p className="text-sm">
-                Revisá tu correo para confirmar tu cuenta y después iniciá
-                sesión.
-              </p>
+              <div className="flex flex-col items-center gap-3 rounded-2xl bg-primary/5 p-6 text-center">
+                <span className="grid size-12 place-items-center rounded-full bg-primary/15 text-primary">
+                  <MailCheck className="size-6" aria-hidden="true" />
+                </span>
+                <p className="font-heading text-2xl font-semibold tracking-tight">¡Bienvenido!</p>
+                <p className="text-sm text-muted-foreground">
+                  Tu cuenta ya está creada. Te mandamos un mail a{" "}
+                  <span className="font-medium text-foreground">{email}</span>: tocá el
+                  enlace para confirmarla y entrás directo a tu panel.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  ¿No te llegó? Fijate en spam o promociones.
+                </p>
+              </div>
+            ) : alreadyRegistered ? (
+              <div className="flex flex-col items-center gap-3 rounded-2xl bg-primary/5 p-6 text-center">
+                <p className="font-heading text-xl font-semibold tracking-tight">Ya tenés cuenta</p>
+                <p className="text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">{email}</span> ya está
+                  registrado. Iniciá sesión para entrar.
+                </p>
+                <Button className="mt-1 h-11 w-full" nativeButton={false} render={<Link href="/login" />}>
+                  Iniciar sesión
+                </Button>
+                <button
+                  type="button"
+                  className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+                  onClick={() => setAlreadyRegistered(false)}
+                >
+                  Usar otro correo
+                </button>
+              </div>
             ) : (
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
@@ -102,12 +138,14 @@ export default function SignupPage() {
                 </Button>
               </form>
             )}
-            <p className="mt-6 text-center text-sm text-muted-foreground">
-              ¿Ya tenés cuenta?{" "}
-              <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
-                Iniciá sesión
-              </Link>
-            </p>
+            {!alreadyRegistered && (
+              <p className="mt-6 text-center text-sm text-muted-foreground">
+                ¿Ya tenés cuenta?{" "}
+                <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Iniciá sesión
+                </Link>
+              </p>
+            )}
             <div className="mt-6 border-t pt-6">
               <Button
                 variant="outline"
