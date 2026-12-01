@@ -16,6 +16,7 @@ import { MoneyInput } from "@/components/money-input";
 import { setCategoryBudgets } from "@/app/dashboard/actions";
 import type { Category } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
+import { errorMessage } from "@/lib/action-error";
 
 export function CategoryBudgetsDialog({
   categories,
@@ -40,7 +41,7 @@ export function CategoryBudgetsDialog({
         setOpen(false);
         setValues({});
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No se pudieron guardar");
+        toast.error(errorMessage(err, "No se pudieron guardar"));
       }
     });
   }

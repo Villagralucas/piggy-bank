@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { createGoal } from "@/app/dashboard/goals/actions";
 import { Plus } from "lucide-react";
+import { errorMessage } from "@/lib/action-error";
 
 export function GoalDialog() {
   const [open, setOpen] = useState(false);
@@ -29,7 +30,7 @@ export function GoalDialog() {
         toast.success("Meta creada");
         setOpen(false);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Error al crear la meta");
+        toast.error(errorMessage(err, "Error al crear la meta"));
       }
     });
   }

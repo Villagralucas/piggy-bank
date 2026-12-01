@@ -29,6 +29,7 @@ import { MoneyInput } from "@/components/money-input";
 import type { Account, Category, TransactionType } from "@/lib/types";
 import { Plus } from "lucide-react";
 import { QUICK_ADD_EVENT } from "@/components/quick-add-button";
+import { errorMessage } from "@/lib/action-error";
 
 const LAST_ACCOUNT_KEY = "pb:last-account";
 
@@ -112,9 +113,7 @@ export function TransactionDialog({
         setOpen(false);
       } catch (err) {
         toast.error(
-          err instanceof Error
-            ? err.message
-            : "Error al registrar el movimiento",
+          errorMessage(err, "Error al registrar el movimiento"),
         );
       }
     });
@@ -132,7 +131,7 @@ export function TransactionDialog({
         toast.success('Cuenta "Efectivo" creada');
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : "No se pudo crear la cuenta",
+          errorMessage(err, "No se pudo crear la cuenta"),
         );
       }
     });

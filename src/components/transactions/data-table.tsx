@@ -47,6 +47,7 @@ import {
   type Filters,
 } from "./transaction-filters"
 import { features } from "./data-table-features"
+import { errorMessage } from "@/lib/action-error";
 
 const COLUMN_LABELS: Record<string, string> = {
   occurred_at: "Fecha",
@@ -92,7 +93,7 @@ export function TransactionsDataTable({
           await deleteTransaction(id)
           toast.success("Movimiento eliminado")
         } catch (err) {
-          toast.error(err instanceof Error ? err.message : "No se pudo eliminar")
+          toast.error(errorMessage(err, "No se pudo eliminar"))
         }
       })
     },
@@ -132,7 +133,7 @@ export function TransactionsDataTable({
         toast.success("Movimientos eliminados")
         table.setRowSelection({})
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No se pudieron eliminar")
+        toast.error(errorMessage(err, "No se pudieron eliminar"))
       }
     })
   }

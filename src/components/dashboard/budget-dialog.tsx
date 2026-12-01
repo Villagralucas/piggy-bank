@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { MoneyInput } from "@/components/money-input";
 import { setMonthlyBudget } from "@/app/dashboard/actions";
+import { errorMessage } from "@/lib/action-error";
 
 export function BudgetDialog({ budget }: { budget: number | null }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +29,7 @@ export function BudgetDialog({ budget }: { budget: number | null }) {
         toast.success(value === null ? "Presupuesto quitado" : "Presupuesto guardado");
         setOpen(false);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "No se pudo guardar el presupuesto");
+        toast.error(errorMessage(err, "No se pudo guardar el presupuesto"));
       }
     });
   }

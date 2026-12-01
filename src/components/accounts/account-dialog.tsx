@@ -24,6 +24,7 @@ import {
 import { createAccount } from "@/app/dashboard/accounts/actions";
 import { MoneyInput } from "@/components/money-input";
 import { Plus } from "lucide-react";
+import { errorMessage } from "@/lib/action-error";
 
 const ACCOUNT_TYPES = [
   { value: "cash", label: "Efectivo" },
@@ -50,7 +51,7 @@ export function AccountDialog() {
         toast.success("Cuenta creada");
         setOpen(false);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Error al crear la cuenta");
+        toast.error(errorMessage(err, "Error al crear la cuenta"));
       }
     });
   }
