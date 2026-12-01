@@ -21,18 +21,30 @@ const CHUNK = 1000;
 /** "Exportar" downloads every movement as CSV; "Importar" loads one back. */
 export function BackupButtons() {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<{ name: string; movements: CsvMovement[]; skipped: number } | null>(null);
+  const [preview, setPreview] = useState<{
+    name: string;
+    movements: CsvMovement[];
+    skipped: number;
+    mercadoPago: boolean;
+    ownTransfers: number;
+  } | null>(null);
   const [pending, startTransition] = useTransition();
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
     const text = await file.text();
-    const { movements, skipped, error } = csvToMovements(text);
+    const { movements, skipped, error, source, ownTransfers } = csvToMovements(text);
     if (error || movements.length === 0) {
       toast.error(error ?? "No encontramos movimientos válidos en el archivo");
       return;
     }
-    setPreview({ name: file.name, movements, skipped });
+    setPreview({
+      name: file.name,
+      movements,
+      skipped,
+      mercadoPago: source === "mercadopago",
+      ownTransfers: ownTransfers ?? 0,
+    });
   }
 
   function confirmImport() {
@@ -62,6 +74,12 @@ export function BackupButtons() {
   const dates = preview?.movements.map((m) => m.occurred_at).sort() ?? [];
   const accounts = [...new Set(preview?.movements.map((m) => m.account) ?? [])];
   const total = preview?.movements.reduce((s, m) => s + (m.type === "expense" ? m.amount : 0), 0) ?? 0;
+  // Spending per category, biggest first (shown for Mercado Pago reports).
+  const byCategory = [
+    ...(preview?.movements ?? [])
+      .filter((m) => m.type === "expense")
+      .reduce((acc, m) => acc.set(m.category || "Sin categoría", (acc.get(m.category || "Sin categoría") ?? 0) + m.amount), new Map<string, number>()),
+  ].sort((a, b) => b[1] - a[1]);
 
   return (
     <>
@@ -87,7 +105,7 @@ export function BackupButtons() {
       <Dialog open={!!preview} onOpenChange={(open) => !open && !pending && setPreview(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Importar movimientos</DialogTitle>
+            <DialogTitle>{preview?.mercadoPago ? "Importar resumen de Mercado Pago" : "Importar movimientos"}</DialogTitle>
             <DialogDescription>
               Revisá que esté bien antes de cargarlo. Si algún movimiento ya existe, no se duplica.
             </DialogDescription>
@@ -105,6 +123,26 @@ export function BackupButtons() {
                 Cuentas: {accounts.join(", ")}
                 <span className="block text-xs">Las que no existan se crean solas.</span>
               </p>
+              {preview.mercadoPago && byCategory.length > 0 && (
+                <div className="flex flex-col gap-1 border-t pt-2">
+                  <p className="text-xs text-muted-foreground">
+                    Categorías que le pusimos según el comercio (después las podés cambiar):
+                  </p>
+                  <ul className="flex flex-col gap-0.5">
+                    {byCategory.map(([name, amount]) => (
+                      <li key={name} className="flex justify-between gap-4">
+                        <span>{name}</span>
+                        <span className="tabular-nums">{formatCurrency(amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {preview.ownTransfers > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {preview.ownTransfers} retiro{preview.ownTransfers === 1 ? "" : "s"} a tu banco no se cuentan como gasto.
+                </p>
+              )}
               {preview.skipped > 0 && (
                 <p className="text-xs text-destructive">
                   {preview.skipped} fila{preview.skipped === 1 ? "" : "s"} sin fecha o monto válido se van a saltear.

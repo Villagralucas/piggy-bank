@@ -1,6 +1,8 @@
 // CSV backup of movements. Uses ";" and decimal comma so it opens right in
 // Excel configured in Spanish (Argentina); Google Sheets reads it too.
 
+import { isMercadoPagoHeader, mercadoPagoToMovements } from "@/lib/mercadopago";
+
 export const CSV_HEADERS = ["Fecha", "Tipo", "Monto", "Moneda", "Cuenta", "Categoría", "Descripción"] as const;
 
 export interface CsvMovement {
@@ -92,7 +94,7 @@ function normalize(s: string) {
 }
 
 /** "1.234,56", "1234.56", "$ -1.500" → number. */
-function parseAmount(raw: string) {
+export function parseAmount(raw: string) {
   let s = raw.replace(/[^\d,.-]/g, "");
   const lastComma = s.lastIndexOf(",");
   const lastDot = s.lastIndexOf(".");
@@ -107,7 +109,7 @@ function parseAmount(raw: string) {
 }
 
 /** YYYY-MM-DD, DD/MM/YYYY or DD-MM-YYYY → YYYY-MM-DD, or null. */
-function parseDate(raw: string) {
+export function parseDate(raw: string) {
   const s = raw.trim();
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
@@ -124,9 +126,23 @@ function parseDate(raw: string) {
  * columns Fecha, Tipo, Monto, Cuenta, Categoría, Descripción). Returns the
  * valid ones and how many lines were skipped.
  */
-export function csvToMovements(text: string): { movements: CsvMovement[]; skipped: number; error?: string } {
+export interface CsvParseResult {
+  movements: CsvMovement[];
+  skipped: number;
+  error?: string;
+  /** "mercadopago" when the file is a Mercado Pago account report. */
+  source?: "app" | "mercadopago";
+  /** Mercado Pago withdrawals to your own bank, left out on purpose. */
+  ownTransfers?: number;
+}
+
+export function csvToMovements(text: string): CsvParseResult {
   const rows = parseCsv(text);
   if (rows.length < 2) return { movements: [], skipped: 0, error: "El archivo está vacío" };
+
+  if (isMercadoPagoHeader(rows[0])) {
+    return { ...mercadoPagoToMovements(rows, parseAmount, parseDate), source: "mercadopago" };
+  }
 
   const header = rows[0].map(normalize);
   const col = (...names: string[]) => header.findIndex((h) => names.includes(h));
@@ -167,5 +183,5 @@ export function csvToMovements(text: string): { movements: CsvMovement[]; skippe
       description: iDescription >= 0 ? (row[iDescription]?.trim() ?? "") : "",
     });
   }
-  return { movements, skipped };
+  return { movements, skipped, source: "app" };
 }
