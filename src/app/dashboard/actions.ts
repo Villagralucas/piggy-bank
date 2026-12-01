@@ -39,6 +39,46 @@ export async function setMonthlyBudget(amount: number | null) {
   revalidatePath("/dashboard");
 }
 
+/** Saves the amount the user starts `month` ("YYYY-MM") with; null removes it. */
+export async function setMonthStart(month: string, amount: number | null) {
+  if (!/^\d{4}-\d{2}$/.test(month)) throw new Error("Mes inválido");
+  if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
+    throw new Error("Ingresá un monto válido");
+  }
+
+  if (await isDemo()) {
+    demoStore.setMonthStart(month, amount);
+    revalidatePath("/dashboard");
+    return;
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("No autenticado");
+
+  const { error } =
+    amount === null
+      ? await supabase.from("month_starts").delete().eq("user_id", user.id).eq("month", month)
+      : await supabase.from("month_starts").upsert({
+          user_id: user.id,
+          month,
+          amount,
+          updated_at: new Date().toISOString(),
+        });
+
+  if (error) {
+    throw new Error(
+      error.code === "42P01" || error.code === "PGRST205" || error.message.includes("month_starts")
+        ? "Falta crear la tabla del monto del mes en Supabase (corré el SQL 005)."
+        : error.message
+    );
+  }
+
+  revalidatePath("/dashboard");
+}
+
 export async function setDollarKind(kind: "blue" | "oficial") {
   const { cookies } = await import("next/headers");
   const { DOLLAR_COOKIE } = await import("@/lib/dollar");

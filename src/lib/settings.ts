@@ -15,3 +15,20 @@ export async function getMonthlyBudget(): Promise<number | null> {
   if (error || !data || data.monthly_budget === null) return null;
   return Number(data.monthly_budget);
 }
+
+/**
+ * Amount the user started each month with, keyed by "YYYY-MM".
+ * Months without a value are simply missing (and so is everything if the table doesn't exist yet).
+ */
+export async function getMonthStarts(months: string[]): Promise<Record<string, number>> {
+  if (await isDemo()) return demoStore.getMonthStarts();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("month_starts")
+    .select("month, amount")
+    .in("month", months);
+
+  if (error || !data) return {};
+  return Object.fromEntries(data.map((r) => [r.month as string, Number(r.amount)]));
+}
