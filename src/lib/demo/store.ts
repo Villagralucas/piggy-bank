@@ -165,6 +165,10 @@ export const demoStore = {
     demoAccounts.push(account);
     return account;
   },
+  setInitialBalance(accountId: string, initial_balance: number) {
+    const account = demoAccounts.find((a) => a.id === accountId);
+    if (account) account.initial_balance = initial_balance;
+  },
   deleteAccount(accountId: string) {
     const idx = demoAccounts.findIndex((a) => a.id === accountId);
     if (idx >= 0) demoAccounts.splice(idx, 1);

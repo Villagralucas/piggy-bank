@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
-import type { AccountType } from "@/lib/types";
+import { fetchAllTransactions } from "@/lib/queries";
+import { accountBalance } from "@/lib/balances";
+import type { Account, AccountType, Transaction } from "@/lib/types";
 
 function revalidateAll() {
   revalidatePath("/dashboard");
@@ -59,6 +61,47 @@ export async function deleteAccount(accountId: string) {
     .eq("id", accountId);
 
   if (error) throw new Error(error.message);
+
+  revalidateAll();
+}
+
+/**
+ * Puts every account's balance at zero without touching any movement:
+ * the initial balance is adjusted so that initial + income − expenses = 0.
+ */
+export async function resetAccountBalances() {
+  if (await isDemo()) {
+    const transactions = demoStore.getTransactions();
+    for (const account of demoStore.getAccounts()) {
+      const balance = accountBalance(account, transactions);
+      demoStore.setInitialBalance(account.id, Number(account.initial_balance) - balance);
+    }
+    revalidateAll();
+    return;
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("No autenticado");
+
+  const [{ data: accounts, error }, transactions] = await Promise.all([
+    supabase.from("accounts").select("*"),
+    fetchAllTransactions(supabase),
+  ]);
+  if (error) throw new Error(error.message);
+
+  const txs = (transactions as Transaction[]).map((t) => ({ ...t, amount: Number(t.amount) }));
+  for (const account of (accounts ?? []) as Account[]) {
+    const balance = Math.round(accountBalance(account, txs) * 100) / 100;
+    if (balance === 0) continue;
+    const { error: updateError } = await supabase
+      .from("accounts")
+      .update({ initial_balance: Math.round((Number(account.initial_balance) - balance) * 100) / 100 })
+      .eq("id", account.id);
+    if (updateError) throw new Error(updateError.message);
+  }
 
   revalidateAll();
 }
