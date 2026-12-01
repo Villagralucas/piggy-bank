@@ -10,6 +10,7 @@ import { ALERT_THRESHOLD, categoryBudgetStatus } from "@/lib/budget-alerts";
 import { CategoryBudgetsDialog } from "@/components/dashboard/category-budgets-dialog";
 import { categoryShade } from "@/lib/palette";
 import { DollarQuotes } from "@/components/dollar/dollar-quotes";
+import { WelcomeBanner } from "@/components/dashboard/welcome-banner";
 import type { Account, Category, SavingsGoal, Transaction } from "@/lib/types";
 import { accountBalance } from "@/lib/balances";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
@@ -50,7 +51,7 @@ function percentChange(current: number, previous: number) {
 }
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
-  const { nuevo } = await searchParams;
+  const { nuevo, bienvenida } = await searchParams;
   await syncRecurring();
   let accountsList: Account[];
   let transactionsList: Transaction[];
@@ -173,6 +174,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   return (
     <div className="flex flex-col gap-6">
+      {bienvenida === "1" && <WelcomeBanner hasAccounts={accountsList.length > 0} />}
+
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
