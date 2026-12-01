@@ -10,6 +10,7 @@ import { getDollarRates, toPesos } from "@/lib/dollar";
 import { DollarQuotes } from "@/components/dollar/dollar-quotes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AccountDialog } from "@/components/accounts/account-dialog";
+import { ResetBalancesButton } from "@/components/accounts/reset-balances-button";
 import { DeleteButton } from "@/components/delete-button";
 import { deleteAccount } from "@/app/dashboard/accounts/actions";
 
@@ -74,7 +75,10 @@ export default async function AccountsPage() {
     <Card className="finance-card">
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="font-heading text-xl">Cuentas</CardTitle>
-        <AccountDialog />
+        <div className="flex items-center gap-2">
+          {accountsList.length > 0 && <ResetBalancesButton />}
+          <AccountDialog />
+        </div>
       </CardHeader>
       <CardContent>
         {accountsList.length === 0 ? (

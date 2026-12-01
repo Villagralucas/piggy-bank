@@ -4,7 +4,7 @@ import { fetchAllTransactions } from "@/lib/queries";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
-import { getMonthlyBudget } from "@/lib/settings";
+import { getMonthStarts, getMonthlyBudget } from "@/lib/settings";
 import { getDollarRates, toPesos } from "@/lib/dollar";
 import { ALERT_THRESHOLD, categoryBudgetStatus } from "@/lib/budget-alerts";
 import { CategoryBudgetsDialog } from "@/components/dashboard/category-budgets-dialog";
@@ -16,6 +16,7 @@ import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { BudgetDialog } from "@/components/dashboard/budget-dialog";
+import { MonthStartDialog } from "@/components/dashboard/month-start-dialog";
 import { TrendCard, type TrendPoint } from "@/components/dashboard/trend-card";
 import {
   ArrowDownRight,
@@ -75,7 +76,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     categoriesList = (categories ?? []) as Category[];
     goalsList = (goals ?? []) as SavingsGoal[];
   }
-  const [budget, rates] = await Promise.all([getMonthlyBudget(), getDollarRates()]);
+  const now = new Date();
+  const thisKey = monthKeyOf(now);
+  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevKey = monthKeyOf(prevDate);
+  const [budget, rates, monthStarts] = await Promise.all([
+    getMonthlyBudget(),
+    getDollarRates(),
+    getMonthStarts([thisKey, prevKey]),
+  ]);
 
   // Everything on this page is in pesos: movements of USD accounts are
   // converted at the chosen dollar (or left out if there's no quote today).
@@ -86,15 +95,22 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     .map((t) => ({ ...t, amount: toPesos(Number(t.amount), currencyOf.get(t.account_id) ?? "ARS", rates) }));
   const hasUsd = accountsList.some((a) => a.currency === "USD");
 
-  const now = new Date();
-  const thisKey = monthKeyOf(now);
-  const prevKey = monthKeyOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
   const thisMonth = transactionsList.filter((t) => t.occurred_at.startsWith(thisKey));
   const prevMonth = transactionsList.filter((t) => t.occurred_at.startsWith(prevKey));
 
   const monthIncome = sumBy(thisMonth, "income");
   const monthExpense = sumBy(thisMonth, "expense");
   const monthBalance = monthIncome - monthExpense;
+  // Each month starts from zero: what the user loaded for the month, plus
+  // this month's income, minus this month's spending.
+  const monthStart = monthStarts[thisKey] ?? null;
+  const monthAvailable = (monthStart ?? 0) + monthBalance;
+  const prevIncome = sumBy(prevMonth, "income");
+  const prevExpense = sumBy(prevMonth, "expense");
+  const prevLeftover =
+    prevMonth.length > 0 || monthStarts[prevKey] !== undefined
+      ? (monthStarts[prevKey] ?? 0) + prevIncome - prevExpense
+      : null;
   const incomeChange = percentChange(monthIncome, sumBy(prevMonth, "income"));
   const expenseChange = percentChange(monthExpense, sumBy(prevMonth, "expense"));
 
@@ -160,12 +176,33 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="finance-label">Resumen de {MONTH_LONG[now.getMonth()]}</p>
-          <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight">
-            {formatCurrency(totalAvailable)}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="finance-label">Disponible en {MONTH_LONG[now.getMonth()]}</p>
+            <MonthStartDialog
+              month={thisKey}
+              monthName={MONTH_LONG[now.getMonth()]}
+              prevMonthName={MONTH_LONG[prevDate.getMonth()]}
+              current={monthStart}
+              leftover={prevLeftover}
+            />
+          </div>
+          <h1
+            className={cn(
+              "mt-2 font-heading text-3xl font-semibold tracking-tight tabular-nums",
+              monthAvailable < 0 && "text-destructive"
+            )}
+          >
+            {formatCurrency(monthAvailable)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Disponible entre todas tus cuentas
+            {monthStart === null
+              ? `Arranca de cero cada mes: ingresos menos gastos de ${MONTH_LONG[now.getMonth()]}`
+              : `Arrancaste con ${formatCurrency(monthStart)}` +
+                (monthIncome > 0 ? ` · entraron ${formatCurrency(monthIncome)}` : "") +
+                ` · gastaste ${formatCurrency(monthExpense)}`}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Total en tus cuentas: <span className="tabular-nums">{formatCurrency(totalAvailable)}</span>
             {hasUsd && rates && ` · dólares al ${rates.selected.kind} (${formatCurrency(rates.selected.buy)})`}
           </p>
         </div>

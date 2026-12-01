@@ -130,6 +130,7 @@ const demoRecurring: RecurringTransaction[] = [
 ];
 
 let demoMonthlyBudget: number | null = 1500000;
+const demoMonthStarts: Record<string, number> = {};
 
 export const demoStore = {
   getMonthlyBudget(): number | null {
@@ -137,6 +138,13 @@ export const demoStore = {
   },
   setMonthlyBudget(amount: number | null) {
     demoMonthlyBudget = amount;
+  },
+  getMonthStarts(): Record<string, number> {
+    return demoMonthStarts;
+  },
+  setMonthStart(month: string, amount: number | null) {
+    if (amount === null) delete demoMonthStarts[month];
+    else demoMonthStarts[month] = amount;
   },
 
   getAccounts(): Account[] {
@@ -156,6 +164,10 @@ export const demoStore = {
     const account: Account = { id: uid(), user_id: DEMO_USER_ID, created_at: new Date().toISOString(), ...data };
     demoAccounts.push(account);
     return account;
+  },
+  setInitialBalance(accountId: string, initial_balance: number) {
+    const account = demoAccounts.find((a) => a.id === accountId);
+    if (account) account.initial_balance = initial_balance;
   },
   deleteAccount(accountId: string) {
     const idx = demoAccounts.findIndex((a) => a.id === accountId);
