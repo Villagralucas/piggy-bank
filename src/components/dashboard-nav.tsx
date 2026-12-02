@@ -14,6 +14,11 @@ const NAV_ITEMS: { href: Route; label: string }[] = [
   { href: "/dashboard/reports", label: "Reportes" },
 ];
 
+/** "nav-accounts" etc., used by the guided tour. */
+function tourId(href: string) {
+  return `nav-${href.split("/").pop()}`;
+}
+
 function isActive(pathname: string, href: string) {
   return href === "/dashboard" ? pathname === href : pathname.startsWith(href);
 }
@@ -28,6 +33,7 @@ export function DashboardNav({ variant }: { variant: "desktop" | "mobile" }) {
           <Link
             key={item.href}
             href={item.href}
+            data-tour={tourId(item.href)}
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
             className={cn(
               "whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
@@ -49,6 +55,7 @@ export function DashboardNav({ variant }: { variant: "desktop" | "mobile" }) {
         <Link
           key={item.href}
           href={item.href}
+          data-tour={tourId(item.href)}
           aria-current={isActive(pathname, item.href) ? "page" : undefined}
           className={cn(
             "whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors",

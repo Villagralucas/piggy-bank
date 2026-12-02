@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { LogOut, Moon, Sun } from "lucide-react";
+import { Compass, LogOut, Moon, Sun } from "lucide-react";
+import { startTour } from "@/components/tour/app-tour";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -62,6 +63,10 @@ export function UserMenu({ email, demo }: { email: string | null; demo: boolean 
         >
           {isDark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           {isDark ? "Tema claro" : "Tema oscuro"}
+        </DropdownMenuItem>
+        <DropdownMenuItem className="px-2 py-1.5" onClick={startTour}>
+          <Compass aria-hidden="true" />
+          Ver recorrido
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" className="px-2 py-1.5" onClick={handleSignOut}>

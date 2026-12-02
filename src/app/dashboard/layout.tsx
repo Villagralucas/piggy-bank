@@ -8,6 +8,7 @@ import { UserMenu } from "@/components/user-menu";
 import { PiggyBank } from "lucide-react";
 import { QuickAddButton } from "@/components/quick-add-button";
 import { ConfirmProvider } from "@/components/confirm-dialog";
+import { AppTour } from "@/components/tour/app-tour";
 
 
 export default async function DashboardLayout({
@@ -16,6 +17,7 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   let userEmail: string | null = null;
+  let tourSeen = false;
   const demo = await isDemo();
 
   if (!demo) {
@@ -29,6 +31,7 @@ export default async function DashboardLayout({
     }
 
     userEmail = user.email ?? null;
+    tourSeen = user.user_metadata?.tour_visto === true;
   }
 
   return (
@@ -65,7 +68,7 @@ export default async function DashboardLayout({
             </span>
           </Link>
           <DashboardNav variant="desktop" />
-          <div className="justify-self-end">
+          <div className="justify-self-end" data-tour="user-menu">
             <UserMenu email={userEmail} demo={demo} />
           </div>
         </div>
@@ -73,6 +76,7 @@ export default async function DashboardLayout({
       </header>
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-24 md:py-8">{children}</main>
       <QuickAddButton />
+      <AppTour seen={tourSeen} demo={demo} />
       <Toaster />
     </div>
     </ConfirmProvider>

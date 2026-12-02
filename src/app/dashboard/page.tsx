@@ -166,7 +166,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div data-tour="disponible">
           <p className="finance-label">Te queda en {MONTH_LONG[now.getMonth()]}</p>
           <h1
             className={cn(
@@ -179,6 +179,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
           {rates && <DollarQuotes rates={rates} className="sm:min-w-[22rem]" />}
+          <div data-tour="agregar" className="contents">
           <TransactionDialog
             accounts={accountsList}
             categories={categoriesList}
@@ -188,6 +189,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             defaultType={nuevo === "ingreso" ? "income" : "expense"}
             listenQuickAdd
           />
+          </div>
         </div>
       </div>
 
@@ -233,6 +235,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <StatCard
           icon={TrendingDown}
           label="Gastos"
+          dataTour="presupuesto"
           value={formatCurrency(monthExpense)}
           action={<BudgetDialog budget={budget} />}
           footer={
@@ -288,7 +291,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <TrendCard data={trend} />
           </CardContent>
         </Card>
-        <Card className="finance-card lg:col-span-2">
+        <Card className="finance-card lg:col-span-2" data-tour="categorias">
           <CardHeader className="relative">
             <div className="absolute top-0 right-4">
               <CategoryBudgetsDialog categories={categoriesList} spentById={spentById} />
@@ -412,6 +415,7 @@ function StatCard({
   footer,
   note,
   action,
+  dataTour,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>;
@@ -421,10 +425,11 @@ function StatCard({
   footer: React.ReactNode;
   note: string;
   action?: React.ReactNode;
+  dataTour?: string;
   children?: React.ReactNode;
 }) {
   return (
-    <Card className="finance-card">
+    <Card className="finance-card" data-tour={dataTour}>
       <CardContent className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
