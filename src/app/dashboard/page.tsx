@@ -12,12 +12,10 @@ import { categoryShade } from "@/lib/palette";
 import { DollarQuotes } from "@/components/dollar/dollar-quotes";
 import { WelcomeBanner } from "@/components/dashboard/welcome-banner";
 import type { Account, Category, SavingsGoal, Transaction } from "@/lib/types";
-import { accountBalance } from "@/lib/balances";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { BudgetDialog } from "@/components/dashboard/budget-dialog";
-import { MonthStartDialog } from "@/components/dashboard/month-start-dialog";
 import { TrendCard, type TrendPoint } from "@/components/dashboard/trend-card";
 import {
   ArrowDownRight,
@@ -84,7 +82,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const [budget, rates, monthStarts] = await Promise.all([
     getMonthlyBudget(),
     getDollarRates(),
-    getMonthStarts([thisKey, prevKey]),
+    getMonthStarts([thisKey]),
   ]);
 
   // Everything on this page is in pesos: movements of USD accounts are
@@ -94,7 +92,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   transactionsList = allTransactions
     .filter((t) => rates || currencyOf.get(t.account_id) !== "USD")
     .map((t) => ({ ...t, amount: toPesos(Number(t.amount), currencyOf.get(t.account_id) ?? "ARS", rates) }));
-  const hasUsd = accountsList.some((a) => a.currency === "USD");
 
   const thisMonth = transactionsList.filter((t) => t.occurred_at.startsWith(thisKey));
   const prevMonth = transactionsList.filter((t) => t.occurred_at.startsWith(prevKey));
@@ -106,18 +103,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   // this month's income, minus this month's spending.
   const monthStart = monthStarts[thisKey] ?? null;
   const monthAvailable = (monthStart ?? 0) + monthBalance;
-  const prevIncome = sumBy(prevMonth, "income");
-  const prevExpense = sumBy(prevMonth, "expense");
-  const prevLeftover =
-    prevMonth.length > 0 || monthStarts[prevKey] !== undefined
-      ? (monthStarts[prevKey] ?? 0) + prevIncome - prevExpense
-      : null;
   const incomeChange = percentChange(monthIncome, sumBy(prevMonth, "income"));
   const expenseChange = percentChange(monthExpense, sumBy(prevMonth, "expense"));
 
-  const totalAvailable = accountsList
-    .filter((acc) => rates || acc.currency !== "USD")
-    .reduce((sum, acc) => sum + toPesos(accountBalance(acc, allTransactions), acc.currency, rates), 0);
   const totalSaved = goalsList.reduce((s, g) => s + Number(g.current_amount), 0);
   const totalGoalTarget = goalsList.reduce((s, g) => s + Number(g.target_amount), 0);
 
@@ -179,16 +167,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="finance-label">Disponible en {MONTH_LONG[now.getMonth()]}</p>
-            <MonthStartDialog
-              month={thisKey}
-              monthName={MONTH_LONG[now.getMonth()]}
-              prevMonthName={MONTH_LONG[prevDate.getMonth()]}
-              current={monthStart}
-              leftover={prevLeftover}
-            />
-          </div>
+          <p className="finance-label">Te queda en {MONTH_LONG[now.getMonth()]}</p>
           <h1
             className={cn(
               "mt-2 font-heading text-3xl font-semibold tracking-tight tabular-nums",
@@ -197,17 +176,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           >
             {formatCurrency(monthAvailable)}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {monthStart === null
-              ? `Arranca de cero cada mes: ingresos menos gastos de ${MONTH_LONG[now.getMonth()]}`
-              : `Arrancaste con ${formatCurrency(monthStart)}` +
-                (monthIncome > 0 ? ` · entraron ${formatCurrency(monthIncome)}` : "") +
-                ` · gastaste ${formatCurrency(monthExpense)}`}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Total en tus cuentas: <span className="tabular-nums">{formatCurrency(totalAvailable)}</span>
-            {hasUsd && rates && ` · dólares al ${rates.selected.kind} (${formatCurrency(rates.selected.buy)})`}
-          </p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
           {rates && <DollarQuotes rates={rates} className="sm:min-w-[22rem]" />}
