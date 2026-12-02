@@ -161,12 +161,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     .slice(0, 6);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 lg:gap-5">
       {bienvenida === "1" && <WelcomeBanner hasAccounts={accountsList.length > 0} />}
 
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div data-tour="disponible">
           <p className="finance-label">Te queda en {MONTH_LONG[now.getMonth()]}</p>
           <h1
             className={cn(
@@ -178,7 +178,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           </h1>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-          {rates && <DollarQuotes rates={rates} className="sm:min-w-[22rem]" />}
+          {rates && <DollarQuotes rates={rates} className="sm:min-w-[22rem] lg:hidden" />}
+          {/* The trigger lives in the nav (sidebar / bottom "+"); this opens on QUICK_ADD_EVENT. */}
+          <div className="hidden">
           <TransactionDialog
             accounts={accountsList}
             categories={categoriesList}
@@ -188,6 +190,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             defaultType={nuevo === "ingreso" ? "income" : "expense"}
             listenQuickAdd
           />
+          </div>
         </div>
       </div>
 
@@ -210,7 +213,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       )}
 
       {/* Stat cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
         <StatCard
           icon={Scale}
           label="Balance del mes"
@@ -233,6 +236,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <StatCard
           icon={TrendingDown}
           label="Gastos"
+          dataTour="presupuesto"
           value={formatCurrency(monthExpense)}
           action={<BudgetDialog budget={budget} />}
           footer={
@@ -281,20 +285,20 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         />
       </div>
 
-      {/* Trend + categories */}
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="finance-card lg:col-span-3">
-          <CardContent>
+      {/* Trend + categories + recent: side by side on wide screens so it all fits in one screen */}
+      <div className="grid gap-4 lg:grid-cols-5 xl:grid-cols-12">
+        <Card className="finance-card lg:col-span-3 xl:col-span-5">
+          <CardContent className="flex-1">
             <TrendCard data={trend} />
           </CardContent>
         </Card>
-        <Card className="finance-card lg:col-span-2">
-          <CardHeader className="relative">
-            <div className="absolute top-0 right-4">
+        <Card className="finance-card lg:col-span-2 xl:col-span-3" data-tour="categorias">
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <p className="finance-label">Gastos por categoría</p>
               <CategoryBudgetsDialog categories={categoriesList} spentById={spentById} />
             </div>
-            <p className="finance-label">Gastos por categoría</p>
-            <CardTitle className="mt-1 font-heading text-xl">
+            <CardTitle className="font-heading text-xl xl:text-lg">
               En qué se te fue la plata este mes
             </CardTitle>
           </CardHeader>
@@ -302,8 +306,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             {categoryRanking.length === 0 ? (
               <p className="text-sm text-muted-foreground">Todavía no hay gastos este mes.</p>
             ) : (
-              <ul className="flex flex-col gap-4">
-                {categoryRanking.slice(0, 6).map((c) => (
+              <ul className="flex flex-col gap-3">
+                {categoryRanking.slice(0, 5).map((c) => (
                   <li key={c.name}>
                     <div className="flex items-center justify-between gap-3 text-sm">
                       <span className="flex items-center gap-2">
@@ -338,14 +342,13 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             )}
           </CardContent>
         </Card>
-      </div>
 
       {/* Recent */}
-      <Card className="finance-card">
+      <Card className="finance-card lg:col-span-5 xl:col-span-4">
         <CardHeader className="flex flex-row items-end justify-between">
           <div>
             <p className="finance-label">Actividad reciente</p>
-            <CardTitle className="mt-1 font-heading text-xl">Últimos movimientos</CardTitle>
+            <CardTitle className="mt-1 font-heading text-xl xl:text-lg">Últimos movimientos</CardTitle>
           </div>
           <Link
             href="/dashboard/transactions"
@@ -362,11 +365,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 : "Todavía no registraste movimientos."}
             </p>
           ) : (
-            <div className="flex flex-col divide-y rounded-xl border px-4">
+            <div className="grid rounded-xl border px-4 *:border-b [&>*:last-child]:border-b-0 lg:max-xl:grid-cols-2 lg:max-xl:gap-x-8 lg:max-xl:[&>*:nth-last-child(2)]:border-b-0">
               {recentTransactions.map((t) => {
                 const c = t.category_id ? categoryMap.get(t.category_id) : undefined;
                 return (
-                  <div key={t.id} className="flex items-center justify-between gap-4 py-3.5">
+                  <div key={t.id} className="flex items-center justify-between gap-4 py-3">
                     <div className="flex items-center gap-3">
                       <span
                         className={cn(
@@ -400,6 +403,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }
@@ -412,6 +416,7 @@ function StatCard({
   footer,
   note,
   action,
+  dataTour,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>;
@@ -421,11 +426,12 @@ function StatCard({
   footer: React.ReactNode;
   note: string;
   action?: React.ReactNode;
+  dataTour?: string;
   children?: React.ReactNode;
 }) {
   return (
-    <Card className="finance-card">
-      <CardContent className="flex h-full flex-col">
+    <Card className="finance-card gap-0 py-4" data-tour={dataTour}>
+      <CardContent className="flex h-full flex-col px-4">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <Icon className="size-4" />
@@ -433,13 +439,13 @@ function StatCard({
           </span>
           {action}
         </div>
-        <p className={cn("mt-3 font-heading text-2xl font-semibold tracking-tight tabular-nums", valueClassName)}>
+        <p className={cn("mt-2 font-heading text-xl font-semibold sm:text-2xl tracking-tight tabular-nums", valueClassName)}>
           {value}
         </p>
         {children}
-        <div className="mt-auto pt-4">
-          <p className="text-sm font-medium">{footer}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>
+        <div className="mt-auto pt-3">
+          <p className="text-xs font-medium sm:text-sm">{footer}</p>
+          <p className="mt-0.5 text-[0.6875rem] text-muted-foreground sm:text-xs">{note}</p>
         </div>
       </CardContent>
     </Card>

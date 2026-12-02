@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PartyPopper, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { startTour } from "@/components/tour/app-tour";
 
 /** Shown once, right after the user confirms their email (?bienvenida=1). */
 export function WelcomeBanner({ hasAccounts }: { hasAccounts: boolean }) {
@@ -22,11 +23,16 @@ export function WelcomeBanner({ hasAccounts }: { hasAccounts: boolean }) {
             ? "Cargá tu primer movimiento y empezá a ver a dónde va tu plata."
             : "Empezá creando una cuenta (efectivo, banco, billetera) y después cargá tus movimientos."}
         </p>
-        {!hasAccounts && (
-          <Button size="sm" className="mt-2 w-fit" nativeButton={false} render={<Link href="/dashboard/accounts" />}>
-            Crear mi primera cuenta
+        <div className="mt-2 flex flex-wrap gap-2">
+          {!hasAccounts && (
+            <Button size="sm" nativeButton={false} render={<Link href="/dashboard/accounts" />}>
+              Crear mi primera cuenta
+            </Button>
+          )}
+          <Button size="sm" variant="outline" onClick={startTour}>
+            Ver el recorrido
           </Button>
-        )}
+        </div>
       </div>
       <Button
         variant="ghost"

@@ -79,12 +79,13 @@ export function TransactionDialog({
   useEffect(() => {
     if (!defaultOpen && !listenQuickAdd) return;
     if (defaultOpen) window.history.replaceState(null, "", window.location.pathname);
-    const openExpense = () => {
-      setType("expense");
+    // The event's detail can be "income"; anything else opens an expense.
+    const openForm = (e: Event) => {
+      setType((e as CustomEvent).detail === "income" ? "income" : "expense");
       setOpen(true);
     };
-    window.addEventListener(QUICK_ADD_EVENT, openExpense);
-    return () => window.removeEventListener(QUICK_ADD_EVENT, openExpense);
+    window.addEventListener(QUICK_ADD_EVENT, openForm);
+    return () => window.removeEventListener(QUICK_ADD_EVENT, openForm);
   }, [defaultOpen, listenQuickAdd]);
   const [chosenAccountId, setAccountId] = useState<string | null>(null);
   // Until the user picks one, start with the account used last time, so a
