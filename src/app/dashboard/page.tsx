@@ -161,7 +161,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     .slice(0, 6);
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-5">
+    <div className="page-fill flex flex-col gap-4 lg:gap-5">
       {bienvenida === "1" && <WelcomeBanner hasAccounts={accountsList.length > 0} />}
 
       {/* Dollar quotes on phones (the sidebar shows them on desktop) */}

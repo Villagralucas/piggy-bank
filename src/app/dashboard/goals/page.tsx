@@ -37,7 +37,7 @@ export default async function GoalsPage() {
             progreso.
           </p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {goalsList.map((goal) => {
               const saved = Number(goal.current_amount);
               const target = Number(goal.target_amount);
