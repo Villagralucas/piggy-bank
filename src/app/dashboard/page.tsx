@@ -178,7 +178,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           </h1>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-          {rates && <DollarQuotes rates={rates} className="sm:min-w-[22rem]" />}
+          {rates && <DollarQuotes rates={rates} className="sm:min-w-[22rem] lg:hidden" />}
           {/* The trigger lives in the nav (sidebar / bottom "+"); this opens on QUICK_ADD_EVENT. */}
           <div className="hidden">
           <TransactionDialog
@@ -288,7 +288,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       {/* Trend + categories + recent: side by side on wide screens so it all fits in one screen */}
       <div className="grid gap-4 lg:grid-cols-5 xl:grid-cols-12">
         <Card className="finance-card lg:col-span-3 xl:col-span-5">
-          <CardContent>
+          <CardContent className="flex-1">
             <TrendCard data={trend} />
           </CardContent>
         </Card>

@@ -48,7 +48,8 @@ export function TrendCard({ data }: { data: TrendPoint[] }) {
           </TabsList>
         </Tabs>
       </div>
-      <ResponsiveContainer width="100%" height={220}>
+      <div className="h-[220px] lg:h-auto lg:min-h-[220px] lg:flex-1">
+      <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={visible} margin={{ left: 0, right: 8, top: 8 }}>
           <defs>
             <linearGradient id="fillIngresos" x1="0" y1="0" x2="0" y2="1">
@@ -94,6 +95,7 @@ export function TrendCard({ data }: { data: TrendPoint[] }) {
           />
         </AreaChart>
       </ResponsiveContainer>
+      </div>
       <div className="flex gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-primary" /> Ingresos

@@ -3,17 +3,26 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTheme } from "next-themes";
 import {
   ArrowLeftRight,
+  ArrowUpRight,
   CalendarSync,
   ChartPie,
+  Compass,
   Ellipsis,
+  FileUp,
   House,
+  Moon,
   PiggyBank,
   Plus,
+  Sun,
   Target,
   Wallet,
 } from "lucide-react";
+import type { DollarRates } from "@/lib/dollar";
+import { DollarQuotes } from "@/components/dollar/dollar-quotes";
+import { startTour } from "@/components/tour/app-tour";
 import { cn } from "@/lib/utils";
 import { QUICK_ADD_EVENT } from "@/components/quick-add-button";
 import {
@@ -57,23 +66,24 @@ function isActive(pathname: string, href: string) {
 
 /**
  * Opens the "new transaction" form: in place on Resumen (where the dialog
- * lives), otherwise by going there with ?nuevo=gasto.
+ * lives), otherwise by going there with ?nuevo=gasto|ingreso.
  */
 function AddLink({
+  type = "expense",
   className,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof Link>, "href">) {
+}: Omit<React.ComponentProps<typeof Link>, "href"> & { type?: "expense" | "income" }) {
   const pathname = usePathname();
   return (
     <Link
       {...props}
-      href="/dashboard?nuevo=gasto"
-      data-tour="agregar"
+      href={type === "income" ? "/dashboard?nuevo=ingreso" : "/dashboard?nuevo=gasto"}
+      data-tour={type === "expense" ? "agregar" : undefined}
       onClick={(e) => {
         if (pathname === "/dashboard") {
           e.preventDefault();
-          window.dispatchEvent(new Event(QUICK_ADD_EVENT));
+          window.dispatchEvent(new CustomEvent(QUICK_ADD_EVENT, { detail: type }));
         }
       }}
       className={className}
@@ -83,50 +93,92 @@ function AddLink({
   );
 }
 
-/** Left sidebar, desktop only. */
-export function DashboardSidebar({ footer }: { footer: React.ReactNode }) {
+/** Section tabs on top, desktop only. */
+export function TopNav() {
   const pathname = usePathname();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r bg-card lg:flex">
-      <Link href="/dashboard" className="flex items-center gap-3 px-5 pt-5 pb-6">
+    <nav aria-label="Secciones" className="flex gap-1 rounded-full border bg-card p-1">
+      {NAV_ITEMS.map((item) => {
+        const active = isActive(pathname, item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            data-tour={tourId(item.href)}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+              active
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
+            )}
+          >
+            <item.icon className="hidden size-4 xl:block" aria-hidden="true" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function SideLabel({ children }: { children: React.ReactNode }) {
+  return <p className="px-3 pb-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
+}
+
+const sideItem =
+  "flex h-9 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
+
+/** Left sidebar with quick actions and tools, desktop only. Sections live in TopNav. */
+export function DashboardSidebar({ rates }: { rates: DollarRates | null }) {
+  const { resolvedTheme, setTheme } = useTheme();
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r bg-card lg:flex">
+      <Link href="/dashboard" className="flex h-16 shrink-0 items-center gap-3 px-5">
         <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
           <PiggyBank className="size-5" aria-hidden="true" />
         </span>
         <span className="font-heading text-lg font-semibold tracking-tight">Piggy Bank</span>
       </Link>
 
-      <div className="px-3">
+      <div className="flex flex-col gap-2 px-3 pt-3">
         <AddLink className="flex h-10 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
           <Plus className="size-4" aria-hidden="true" />
           Agregar movimiento
         </AddLink>
       </div>
 
-      <nav className="mt-5 flex flex-1 flex-col gap-0.5 px-3">
-        {NAV_ITEMS.map((item) => {
-          const active = isActive(pathname, item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              data-tour={tourId(item.href)}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
-                active
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-              )}
-            >
-              <item.icon className="size-[1.125rem]" aria-hidden="true" />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <div className="mt-6 px-3">
+        <SideLabel>Atajos</SideLabel>
+        <AddLink type="income" className={sideItem}>
+          <ArrowUpRight className="size-[1.125rem]" aria-hidden="true" />
+          Cargar un ingreso
+        </AddLink>
+        <Link href="/dashboard/transactions" className={sideItem}>
+          <FileUp className="size-[1.125rem]" aria-hidden="true" />
+          Importar o exportar
+        </Link>
+      </div>
 
-      <div className="border-t p-3" data-tour="user-menu">
-        {footer}
+      {rates && (
+        <div className="mt-6 px-3">
+          <SideLabel>Dólar hoy</SideLabel>
+          <DollarQuotes rates={rates} className="grid-cols-1" />
+        </div>
+      )}
+
+      <div className="mt-auto border-t px-3 py-3">
+        {/* Both labels are rendered and CSS picks one, so the server HTML matches before the theme is known. */}
+        <button type="button" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} className={sideItem}>
+          <Moon className="size-[1.125rem] dark:hidden" aria-hidden="true" />
+          <Sun className="hidden size-[1.125rem] dark:block" aria-hidden="true" />
+          <span className="dark:hidden">Tema oscuro</span>
+          <span className="hidden dark:inline">Tema claro</span>
+        </button>
+        <button type="button" onClick={startTour} className={sideItem}>
+          <Compass className="size-[1.125rem]" aria-hidden="true" />
+          Ver recorrido
+        </button>
       </div>
     </aside>
   );

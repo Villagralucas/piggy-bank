@@ -146,6 +146,24 @@
     @apply min-h-screen;
   }
 
+  /*
+   * Desktop: each page stretches to the bottom of the screen instead of
+   * leaving a block of empty space under it. A page's root (or the last
+   * block of a column of blocks) grows to fill what is left.
+   */
+  @media (width >= 64rem) {
+    .app-main {
+      display: flex;
+      flex-direction: column;
+    }
+    .app-main > * {
+      flex: 1;
+    }
+    .app-main > .flex-col > :last-child {
+      flex: 1;
+    }
+  }
+
   .finance-card {
     @apply border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors;
   }
