@@ -9,7 +9,9 @@ import {
   Landmark,
   PiggyBank,
   ReceiptText,
+  Monitor,
   ShieldCheck,
+  Smartphone,
   Target,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Reveal } from "@/components/reveal";
 import { DashboardPreview } from "@/components/dashboard-preview";
+import { InstallAppButton } from "@/components/install-app-button";
 import heroImage from "../../public/auth-fondo.jpg";
 import ctaImage from "../../public/landing-cta.jpg";
 
@@ -60,6 +63,34 @@ const FEATURES = [
       "Gastos por categoría",
       "Ingresos vs. gastos, 6 meses",
       "Gráficos claros y simples",
+    ],
+  },
+];
+
+const INSTALL_STEPS = [
+  {
+    icon: Smartphone,
+    title: "Android",
+    steps: [
+      "En Chrome, tocá los tres puntos ⋮ de arriba",
+      "Elegí “Instalar app” o “Agregar a pantalla principal”",
+    ],
+  },
+  {
+    icon: Smartphone,
+    title: "iPhone",
+    steps: [
+      "En Safari, tocá Compartir (el cuadrado con la flecha)",
+      "Elegí “Agregar a inicio”",
+    ],
+  },
+  {
+    icon: Monitor,
+    title: "Compu",
+    desktopOnly: true,
+    steps: [
+      "En Chrome o Edge, clic en el ícono de instalar de la barra de direcciones",
+      "Confirmá con “Instalar”",
     ],
   },
 ];
@@ -158,6 +189,13 @@ export default async function Home() {
             <Eye className="size-4" aria-hidden="true" />
             Ver una demo del tablero, sin registrarte
           </a>
+          <a
+            href="#instalar"
+            className="mt-3 inline-flex w-fit items-center gap-2 text-sm font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
+          >
+            <Smartphone className="size-4" aria-hidden="true" />
+            También la podés instalar en tu celular
+          </a>
         </div>
       </section>
 
@@ -213,6 +251,59 @@ export default async function Home() {
                       </li>
                     ))}
                   </ul>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* INSTALL */}
+      <section
+        id="instalar"
+        className="flex min-h-svh snap-start items-center border-t border-border/60"
+      >
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:px-8">
+          <Reveal>
+            <p className="finance-label">Llevala con vos</p>
+            <h2 className="mt-3 font-heading text-3xl font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+              Instalala en tu celular como una app más.
+            </h2>
+            <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground sm:mt-6">
+              Sin Play Store ni App Store: se agrega desde el navegador y queda
+              con su ícono en la pantalla de inicio, también en la compu.
+            </p>
+            <div className="mt-6 sm:mt-8">
+              <InstallAppButton />
+            </div>
+          </Reveal>
+
+          <div className="grid gap-3 sm:gap-4">
+            {INSTALL_STEPS.map(({ icon: Icon, title, steps, desktopOnly }, i) => (
+              <Reveal
+                key={title}
+                delay={300 + i * 250}
+                className={desktopOnly ? "hidden sm:block" : undefined}
+              >
+                <div className="finance-card rounded-2xl p-5 sm:p-6">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="font-heading text-lg font-semibold">
+                      {title}
+                    </h3>
+                  </div>
+                  <ol className="mt-4 grid gap-2 text-sm">
+                    {steps.map((step, n) => (
+                      <li key={step} className="flex gap-3">
+                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                          {n + 1}
+                        </span>
+                        <span className="text-muted-foreground">{step}</span>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
               </Reveal>
             ))}
