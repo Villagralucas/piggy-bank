@@ -16,7 +16,7 @@ export function startTour() {
 }
 
 interface Step {
-  /** Value of a data-tour attribute; the first visible match is highlighted. */
+  /** A name in a data-tour attribute; the first visible match is highlighted. */
   target?: string;
   title: string;
   body: string;
@@ -30,12 +30,12 @@ const STEPS: Step[] = [
   {
     target: "nav-accounts",
     title: "1. Creá tus cuentas",
-    body: "Empezá por acá: efectivo, banco, billetera virtual. Cada cuenta puede ser en pesos o en dólares, y los dólares se convierten solos con la cotización del día.",
+    body: "Empezá por acá (en el celu, dentro de «Más»): efectivo, banco, billetera virtual. Cada cuenta puede ser en pesos o en dólares, y los dólares se convierten solos con la cotización del día.",
   },
   {
     target: "agregar",
     title: "2. Cargá tus movimientos",
-    body: "Cada gasto o ingreso se carga desde este botón. En el celu también tenés el + verde abajo a la derecha, siempre a mano.",
+    body: "Cada gasto o ingreso se carga desde este botón. En el celu es el + verde del medio de la barra de abajo, siempre a mano.",
   },
   {
     target: "disponible",
@@ -55,7 +55,7 @@ const STEPS: Step[] = [
   {
     target: "nav-recurring",
     title: "6. Gastos fijos",
-    body: "Alquiler, servicios, suscripciones: cargalos una vez en Fijos y se agregan solos todos los meses.",
+    body: "Alquiler, servicios, suscripciones: cargalos una vez en Fijos (en el celu, dentro de «Más») y se agregan solos todos los meses.",
   },
   {
     target: "nav-transactions",
@@ -74,9 +74,12 @@ const STEPS: Step[] = [
   },
 ];
 
-/** First element with this data-tour value that is actually on screen (nav exists twice). */
+/**
+ * First element with this data-tour value that is actually on screen (the nav
+ * exists twice). data-tour can hold several names, like the phone's "Más" button.
+ */
 function findTarget(name: string): HTMLElement | null {
-  const all = document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`);
+  const all = document.querySelectorAll<HTMLElement>(`[data-tour~="${name}"]`);
   for (const wrapper of all) {
     // A display:contents wrapper has no box of its own; use what it wraps.
     const el =

@@ -48,7 +48,7 @@ export function TrendCard({ data }: { data: TrendPoint[] }) {
           </TabsList>
         </Tabs>
       </div>
-      <ResponsiveContainer width="100%" height={260}>
+      <ResponsiveContainer width="100%" height={220}>
         <AreaChart data={visible} margin={{ left: 0, right: 8, top: 8 }}>
           <defs>
             <linearGradient id="fillIngresos" x1="0" y1="0" x2="0" y2="1">
