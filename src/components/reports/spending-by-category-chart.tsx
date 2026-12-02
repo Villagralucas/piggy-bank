@@ -1,6 +1,7 @@
 "use client";
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { PiggyBank } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { categoryOpacity, categoryShade } from "@/lib/palette";
 
@@ -24,43 +25,54 @@ export function SpendingByCategoryChart({ data: raw }: { data: CategorySlice[] }
     );
   }
 
+  const total = data.reduce((sum, d) => sum + d.value, 0);
+
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <ResponsiveContainer width="100%" height={220} className="sm:max-w-[220px]">
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="value"
-            nameKey="name"
-            innerRadius={55}
-            outerRadius={90}
-            paddingAngle={2}
-            stroke="var(--card)"
-          >
-            {data.map((entry) => (
-              <Cell key={entry.name} fill="var(--primary)" fillOpacity={entry.opacity} />
-            ))}
-          </Pie>
-          <Tooltip formatter={(value) => formatCurrency(Number(value))} />
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="flex flex-1 flex-col gap-2">
-        {data
-          .slice()
-          .sort((a, b) => b.value - a.value)
-          .map((entry) => (
-            <div key={entry.name} className="flex items-center justify-between text-sm">
-              <span className="flex items-center gap-2">
-                <span
-                  className="size-2.5 rounded-full"
-                  style={{ backgroundColor: entry.color }}
-                />
-                {entry.name}
-              </span>
-              <span className="font-medium">{formatCurrency(entry.value)}</span>
-            </div>
-          ))}
+    <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+      {/* Donut with the piggy bank and the month's total in the middle */}
+      <div className="relative size-44 shrink-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="72%"
+              outerRadius="100%"
+              paddingAngle={data.length > 1 ? 2 : 0}
+              cornerRadius={4}
+              stroke="none"
+              startAngle={90}
+              endAngle={-270}
+            >
+              {data.map((entry) => (
+                <Cell key={entry.name} fill="var(--primary)" fillOpacity={entry.opacity} />
+              ))}
+            </Pie>
+            <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <PiggyBank className="size-7 text-primary" strokeWidth={1.75} aria-hidden="true" />
+          <span className="mt-1 font-heading text-sm font-semibold tabular-nums">{formatCurrency(total)}</span>
+          <span className="text-[0.6875rem] text-muted-foreground">en total</span>
+        </div>
       </div>
+      <ul className="flex w-full max-w-sm flex-col gap-2.5">
+        {data.map((entry) => (
+          <li key={entry.name} className="flex items-center gap-3 text-sm">
+            <span
+              className="size-2.5 shrink-0 rounded-full bg-primary"
+              style={{ opacity: entry.opacity }}
+            />
+            <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+            <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">
+              {Math.round((entry.value / total) * 100)}%
+            </span>
+            <span className="w-24 text-right font-medium tabular-nums">{formatCurrency(entry.value)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

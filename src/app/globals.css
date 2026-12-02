@@ -147,19 +147,18 @@
   }
 
   /*
-   * Desktop: each page stretches to the bottom of the screen instead of
-   * leaving a block of empty space under it. A page's root (or the last
-   * block of a column of blocks) grows to fill what is left.
+   * Desktop Resumen: its last row (trend, categories, recent) grows to the
+   * bottom of the screen. Other pages keep their natural height.
    */
   @media (width >= 64rem) {
-    .app-main {
+    .app-main:has(> .page-fill) {
       display: flex;
       flex-direction: column;
     }
-    .app-main > * {
+    .app-main > .page-fill {
       flex: 1;
     }
-    .app-main > .flex-col > :last-child {
+    .page-fill > :last-child {
       flex: 1;
     }
   }

@@ -6,12 +6,10 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   ArrowLeftRight,
-  ArrowUpRight,
   CalendarSync,
   ChartPie,
   Compass,
   Ellipsis,
-  FileUp,
   House,
   Moon,
   PiggyBank,
@@ -129,11 +127,11 @@ function SideLabel({ children }: { children: React.ReactNode }) {
 const sideItem =
   "flex h-9 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
 
-/** Left sidebar with quick actions and tools, desktop only. Sections live in TopNav. */
+/** Left sidebar with the add button, dollar and tools, desktop only. Sections live in TopNav. */
 export function DashboardSidebar({ rates }: { rates: DollarRates | null }) {
   const { resolvedTheme, setTheme } = useTheme();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r bg-card lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col overflow-y-auto border-r bg-card lg:flex">
       <Link href="/dashboard" className="flex h-16 shrink-0 items-center gap-3 px-5">
         <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
           <PiggyBank className="size-5" aria-hidden="true" />
@@ -141,33 +139,21 @@ export function DashboardSidebar({ rates }: { rates: DollarRates | null }) {
         <span className="font-heading text-lg font-semibold tracking-tight">Piggy Bank</span>
       </Link>
 
-      <div className="flex flex-col gap-2 px-3 pt-3">
+      <div className="flex flex-col gap-2 px-4 pt-3">
         <AddLink className="flex h-10 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
           <Plus className="size-4" aria-hidden="true" />
           Agregar movimiento
         </AddLink>
       </div>
 
-      <div className="mt-6 px-3">
-        <SideLabel>Atajos</SideLabel>
-        <AddLink type="income" className={sideItem}>
-          <ArrowUpRight className="size-[1.125rem]" aria-hidden="true" />
-          Cargar un ingreso
-        </AddLink>
-        <Link href="/dashboard/transactions" className={sideItem}>
-          <FileUp className="size-[1.125rem]" aria-hidden="true" />
-          Importar o exportar
-        </Link>
-      </div>
-
       {rates && (
-        <div className="mt-6 px-3">
+        <div className="mt-6 px-4">
           <SideLabel>Dólar hoy</SideLabel>
           <DollarQuotes rates={rates} className="grid-cols-1" />
         </div>
       )}
 
-      <div className="mt-auto border-t px-3 py-3">
+      <div className="mt-auto border-t px-4 py-3">
         {/* Both labels are rendered and CSS picks one, so the server HTML matches before the theme is known. */}
         <button type="button" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} className={sideItem}>
           <Moon className="size-[1.125rem] dark:hidden" aria-hidden="true" />

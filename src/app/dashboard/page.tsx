@@ -161,37 +161,22 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     .slice(0, 6);
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-5">
+    <div className="page-fill flex flex-col gap-4 lg:gap-5">
       {bienvenida === "1" && <WelcomeBanner hasAccounts={accountsList.length > 0} />}
 
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div data-tour="disponible">
-          <p className="finance-label">Te queda en {MONTH_LONG[now.getMonth()]}</p>
-          <h1
-            className={cn(
-              "mt-2 font-heading text-3xl font-semibold tracking-tight tabular-nums",
-              monthAvailable < 0 && "text-destructive"
-            )}
-          >
-            {formatCurrency(monthAvailable)}
-          </h1>
-        </div>
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-          {rates && <DollarQuotes rates={rates} className="sm:min-w-[22rem] lg:hidden" />}
-          {/* The trigger lives in the nav (sidebar / bottom "+"); this opens on QUICK_ADD_EVENT. */}
-          <div className="hidden">
-          <TransactionDialog
-            accounts={accountsList}
-            categories={categoriesList}
-            triggerLabel="Agregar movimiento"
-            size="lg"
-            defaultOpen={nuevo === "gasto" || nuevo === "ingreso"}
-            defaultType={nuevo === "ingreso" ? "income" : "expense"}
-            listenQuickAdd
-          />
-          </div>
-        </div>
+      {/* Dollar quotes on phones (the sidebar shows them on desktop) */}
+      {rates && <DollarQuotes rates={rates} className="lg:hidden" />}
+      {/* The trigger lives in the nav (sidebar / bottom "+"); this opens on QUICK_ADD_EVENT. */}
+      <div className="hidden">
+        <TransactionDialog
+          accounts={accountsList}
+          categories={categoriesList}
+          triggerLabel="Agregar movimiento"
+          size="lg"
+          defaultOpen={nuevo === "gasto" || nuevo === "ingreso"}
+          defaultType={nuevo === "ingreso" ? "income" : "expense"}
+          listenQuickAdd
+        />
       </div>
 
       {/* Budget alerts */}
@@ -216,15 +201,20 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
         <StatCard
           icon={Scale}
-          label="Balance del mes"
-          value={formatCurrency(monthBalance)}
-          valueClassName={monthBalance >= 0 ? "text-success" : "text-destructive"}
+          label={`Te queda en ${MONTH_LONG[now.getMonth()]}`}
+          dataTour="disponible"
+          value={formatCurrency(monthAvailable)}
+          valueClassName={monthAvailable >= 0 ? "text-success" : "text-destructive"}
           footer={
-            <span className={monthBalance >= 0 ? "text-success" : "text-destructive"}>
-              {monthBalance >= 0 ? "Cerrás en verde" : "Vas en rojo este mes"}
+            <span className={monthAvailable >= 0 ? "text-success" : "text-destructive"}>
+              {monthAvailable >= 0 ? "Cerrás en verde" : "Vas en rojo este mes"}
             </span>
           }
-          note="Ingresos menos gastos del mes"
+          note={
+            monthStart
+              ? `Arrancaste con ${formatCurrency(monthStart)}, más ingresos, menos gastos`
+              : "Ingresos menos gastos del mes"
+          }
         />
         <StatCard
           icon={TrendingUp}
