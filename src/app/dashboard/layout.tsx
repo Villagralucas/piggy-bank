@@ -41,8 +41,8 @@ export default async function DashboardLayout({
       <div className="flex min-h-dvh flex-col lg:pl-64">
         {/* Phones: logo + user menu (sections are in the bottom bar). Desktop: section tabs + user menu. */}
         <header className="sticky top-0 z-30 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
-          <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:h-16 lg:px-8 lg:py-0">
-            <Link href="/dashboard" className="flex items-center gap-2.5 lg:hidden">
+          <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:grid lg:h-16 lg:grid-cols-[1fr_auto_1fr] lg:px-8 lg:py-0">
+            <Link href="/dashboard" className="flex items-center gap-2.5 lg:invisible">
               <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
                 <PiggyBank className="size-5" aria-hidden="true" />
               </span>
@@ -53,7 +53,7 @@ export default async function DashboardLayout({
             <div className="hidden lg:block">
               <TopNav />
             </div>
-            <div data-tour="user-menu">
+            <div data-tour="user-menu" className="justify-self-end">
               <UserMenu email={userEmail} demo={demo} />
             </div>
           </div>
