@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Reveal } from "@/components/reveal";
 import { DashboardPreview } from "@/components/dashboard-preview";
+import { HeroPhone } from "@/components/hero-phone";
 import { InstallAppButton } from "@/components/install-app-button";
 import heroImage from "../../public/auth-fondo.jpg";
 import ctaImage from "../../public/landing-cta.jpg";
@@ -149,53 +150,56 @@ export default async function Home() {
           </nav>
         </header>
 
-        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 pb-20 lg:px-8">
-          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white/80 backdrop-blur">
-            <ShieldCheck className="size-3.5" aria-hidden="true" />
-            Gratis y privado: tus datos son solo tuyos
-          </p>
-          <h1 className="mt-6 max-w-3xl font-heading text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-            Tus gastos, tus cuentas y tu ahorro,{" "}
-            <span className="text-emerald-300">claros en un solo lugar.</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-7 text-white/75 sm:text-lg">
-            Piggy Bank te muestra cuánto entra, cuánto sale y cuánto te queda.
-            Sin planillas ni fórmulas rotas, desde la compu o el celular.
-          </p>
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Button
-              size="lg"
-              className="h-12 px-6 text-base"
-              nativeButton={false}
-              render={<Link href="/signup" />}
+        <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-4 pb-20 lg:grid-cols-[1fr_auto] lg:px-8">
+          <div className="flex flex-col">
+            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white/80 backdrop-blur">
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+              Gratis y privado: tus datos son solo tuyos
+            </p>
+            <h1 className="mt-6 max-w-3xl font-heading text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+              Tus gastos, tus cuentas y tu ahorro,{" "}
+              <span className="text-emerald-300">claros en un solo lugar.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-7 text-white/75 sm:text-lg">
+              Piggy Bank te muestra cuánto entra, cuánto sale y cuánto te queda.
+              Sin planillas ni fórmulas rotas, desde la compu o el celular.
+            </p>
+            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+              <Button
+                size="lg"
+                className="h-12 px-6 text-base"
+                nativeButton={false}
+                render={<Link href="/signup" />}
+              >
+                Empezar gratis
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="h-12 border-white/25 bg-white/5 px-6 text-base text-white hover:bg-white/15 hover:text-white"
+                nativeButton={false}
+                render={<Link href="/login" />}
+              >
+                Ya tengo cuenta
+              </Button>
+            </div>
+            <a
+              href="/demo"
+              className="mt-5 inline-flex w-fit items-center gap-2 text-sm font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
             >
-              Empezar gratis
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="h-12 border-white/25 bg-white/5 px-6 text-base text-white hover:bg-white/15 hover:text-white"
-              nativeButton={false}
-              render={<Link href="/login" />}
+              <Eye className="size-4" aria-hidden="true" />
+              Ver una demo del tablero, sin registrarte
+            </a>
+            <a
+              href="#instalar"
+              className="mt-3 inline-flex w-fit items-center gap-2 text-sm font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
             >
-              Ya tengo cuenta
-            </Button>
+              <Smartphone className="size-4" aria-hidden="true" />
+              También la podés instalar en tu celular
+            </a>
           </div>
-          <a
-            href="/demo"
-            className="mt-5 inline-flex w-fit items-center gap-2 text-sm font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
-          >
-            <Eye className="size-4" aria-hidden="true" />
-            Ver una demo del tablero, sin registrarte
-          </a>
-          <a
-            href="#instalar"
-            className="mt-3 inline-flex w-fit items-center gap-2 text-sm font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
-          >
-            <Smartphone className="size-4" aria-hidden="true" />
-            También la podés instalar en tu celular
-          </a>
+          <HeroPhone className="hidden lg:block" />
         </div>
       </section>
 
@@ -279,34 +283,36 @@ export default async function Home() {
           </Reveal>
 
           <div className="grid gap-3 sm:gap-4">
-            {INSTALL_STEPS.map(({ icon: Icon, title, steps, desktopOnly }, i) => (
-              <Reveal
-                key={title}
-                delay={300 + i * 250}
-                className={desktopOnly ? "hidden sm:block" : undefined}
-              >
-                <div className="finance-card rounded-2xl p-5 sm:p-6">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <h3 className="font-heading text-lg font-semibold">
-                      {title}
-                    </h3>
+            {INSTALL_STEPS.map(
+              ({ icon: Icon, title, steps, desktopOnly }, i) => (
+                <Reveal
+                  key={title}
+                  delay={300 + i * 250}
+                  className={desktopOnly ? "hidden sm:block" : undefined}
+                >
+                  <div className="finance-card rounded-2xl p-5 sm:p-6">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                        <Icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <h3 className="font-heading text-lg font-semibold">
+                        {title}
+                      </h3>
+                    </div>
+                    <ol className="mt-4 grid gap-2 text-sm">
+                      {steps.map((step, n) => (
+                        <li key={step} className="flex gap-3">
+                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                            {n + 1}
+                          </span>
+                          <span className="text-muted-foreground">{step}</span>
+                        </li>
+                      ))}
+                    </ol>
                   </div>
-                  <ol className="mt-4 grid gap-2 text-sm">
-                    {steps.map((step, n) => (
-                      <li key={step} className="flex gap-3">
-                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                          {n + 1}
-                        </span>
-                        <span className="text-muted-foreground">{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              ),
+            )}
           </div>
         </div>
       </section>
