@@ -148,7 +148,7 @@ export function DashboardSidebar({ rates }: { rates: DollarRates | null }) {
 
       {rates && (
         <div className="mt-6 px-4">
-          <SideLabel>Dólar hoy</SideLabel>
+          <SideLabel>Cotizaciones hoy</SideLabel>
           <DollarQuotes rates={rates} className="grid-cols-1" />
         </div>
       )}
