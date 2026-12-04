@@ -6,8 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 // even when the email is opened on another device or browser (unlike the
 // PKCE "code" flow in /auth/callback, which needs the original browser).
 //
-// Supabase email template ("Confirm signup") must link to:
-//   {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+// Supabase email templates must link to:
+//   "Confirm signup":  {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+//   "Reset Password":  {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/nueva-contrasena
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const tokenHash = searchParams.get("token_hash");
@@ -22,7 +23,8 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(new URL("/login?error=confirm", request.url));
+  const failure = type === "recovery" ? "/recuperar?error=link" : "/login?error=confirm";
+  return NextResponse.redirect(new URL(failure, request.url));
 }
 
 function safeNext(value: string | null) {

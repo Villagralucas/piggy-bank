@@ -16,5 +16,6 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=confirm`);
+  const failure = next === "/nueva-contrasena" ? "/recuperar?error=link" : "/login?error=confirm";
+  return NextResponse.redirect(`${origin}${failure}`);
 }

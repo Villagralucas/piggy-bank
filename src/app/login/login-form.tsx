@@ -79,7 +79,15 @@ export function LoginForm({ initialError }: { initialError?: string | null }) {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor="password">Contraseña</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="password">Contraseña</Label>
+                  <Link
+                    href="/recuperar"
+                    className="text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </Link>
+                </div>
                 <PasswordInput
                   id="password"
                   className="h-11"
