@@ -1,4 +1,4 @@
-import type { Account, Category, RecurringTransaction, SavingsGoal, Transaction } from "@/lib/types";
+import type { Account, Category, RecurringTransaction, SavingsGoal, Transaction, TrashItem } from "@/lib/types";
 
 const DEMO_USER_ID = "demo-user";
 
@@ -39,6 +39,16 @@ const demoAccounts: Account[] = [
   { id: uid(), user_id: DEMO_USER_ID, name: "Efectivo", type: "cash", currency: "ARS", initial_balance: 80000, created_at: now },
   { id: uid(), user_id: DEMO_USER_ID, name: "Ahorro en dólares", type: "savings", currency: "USD", initial_balance: 1200, created_at: now },
 ];
+
+interface DemoTrashEntry {
+  id: string;
+  deleted_at: string;
+  account: Account;
+  transactions: Transaction[];
+  recurring: RecurringTransaction[];
+}
+
+const demoTrash: DemoTrashEntry[] = [];
 
 function accountId(name: string) {
   return demoAccounts.find((a) => a.name === name)!.id;
@@ -171,13 +181,43 @@ export const demoStore = {
   },
   deleteAccount(accountId: string) {
     const idx = demoAccounts.findIndex((a) => a.id === accountId);
-    if (idx >= 0) demoAccounts.splice(idx, 1);
+    if (idx < 0) return;
+    demoTrash.unshift({
+      id: uid(),
+      deleted_at: new Date().toISOString(),
+      account: demoAccounts[idx],
+      transactions: demoTransactions.filter((t) => t.account_id === accountId),
+      recurring: demoRecurring.filter((r) => r.account_id === accountId),
+    });
+    demoAccounts.splice(idx, 1);
     for (let i = demoTransactions.length - 1; i >= 0; i--) {
       if (demoTransactions[i].account_id === accountId) demoTransactions.splice(i, 1);
     }
     for (let i = demoRecurring.length - 1; i >= 0; i--) {
       if (demoRecurring[i].account_id === accountId) demoRecurring.splice(i, 1);
     }
+  },
+
+  getTrash(): TrashItem[] {
+    return demoTrash.map((e) => ({
+      id: e.id,
+      label: e.account.name,
+      deleted_at: e.deleted_at,
+      transactions: e.transactions.length,
+      recurring: e.recurring.length,
+    }));
+  },
+  restoreFromTrash(trashId: string) {
+    const idx = demoTrash.findIndex((e) => e.id === trashId);
+    if (idx < 0) return;
+    const [entry] = demoTrash.splice(idx, 1);
+    demoAccounts.push(entry.account);
+    demoRecurring.push(...entry.recurring);
+    demoTransactions.push(...entry.transactions);
+  },
+  purgeFromTrash(trashId: string) {
+    const idx = demoTrash.findIndex((e) => e.id === trashId);
+    if (idx >= 0) demoTrash.splice(idx, 1);
   },
 
   createTransaction(

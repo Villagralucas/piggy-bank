@@ -60,3 +60,12 @@ export interface RecurringTransaction {
   last_generated_month: string | null;
   created_at: string;
 }
+
+/** An account in the trash, with what gets restored along with it. */
+export interface TrashItem {
+  id: string;
+  label: string;
+  deleted_at: string;
+  transactions: number;
+  recurring: number;
+}

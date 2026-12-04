@@ -7,6 +7,7 @@ import { demoStore } from "@/lib/demo/store";
 import { fetchAllTransactions } from "@/lib/queries";
 import { accountBalance } from "@/lib/balances";
 import type { Account, AccountType, Transaction } from "@/lib/types";
+import type { ActionResult } from "@/lib/action-error";
 
 function revalidateAll() {
   revalidatePath("/dashboard");
@@ -63,6 +64,40 @@ export async function deleteAccount(accountId: string) {
   if (error) throw new Error(error.message);
 
   revalidateAll();
+}
+
+/** Brings an account back from the trash, with its movements and fixed expenses. */
+export async function restoreAccount(trashId: string): Promise<ActionResult> {
+  if (await isDemo()) {
+    demoStore.restoreFromTrash(trashId);
+    revalidateAll();
+    revalidatePath("/dashboard/recurring");
+    return {};
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_from_trash", { trash_id: trashId });
+  if (error) return { error: error.message };
+
+  revalidateAll();
+  revalidatePath("/dashboard/recurring");
+  return {};
+}
+
+/** Deletes a trashed account for good. */
+export async function purgeAccount(trashId: string): Promise<ActionResult> {
+  if (await isDemo()) {
+    demoStore.purgeFromTrash(trashId);
+    revalidatePath("/dashboard/accounts");
+    return {};
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("trash").delete().eq("id", trashId);
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard/accounts");
+  return {};
 }
 
 /**

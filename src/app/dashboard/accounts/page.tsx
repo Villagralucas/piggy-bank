@@ -3,7 +3,7 @@ import { fetchAllTransactions } from "@/lib/queries";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
-import type { Account, AccountType, Transaction } from "@/lib/types";
+import type { Account, AccountType, Transaction, TrashItem } from "@/lib/types";
 import { accountBalance } from "@/lib/balances";
 import { formatCurrency } from "@/lib/utils";
 import { getDollarRates, toPesos } from "@/lib/dollar";
@@ -13,6 +13,8 @@ import { AccountDialog } from "@/components/accounts/account-dialog";
 import { ResetBalancesButton } from "@/components/accounts/reset-balances-button";
 import { DeleteButton } from "@/components/delete-button";
 import { deleteAccount } from "@/app/dashboard/accounts/actions";
+import { TrashList } from "@/components/accounts/trash-list";
+import { TRASH_DAYS, fetchTrash, whatGoesWith } from "@/lib/trash";
 
 const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   cash: "Efectivo",
@@ -26,19 +28,32 @@ export default async function AccountsPage() {
   await syncRecurring();
   let accountsList: Account[];
   let transactionsList: Transaction[];
+  let recurringAccountIds: string[];
+  let trash: { enabled: boolean; items: TrashItem[] };
 
   if (await isDemo()) {
     accountsList = demoStore.getAccounts();
     transactionsList = demoStore.getTransactions();
+    recurringAccountIds = demoStore.getRecurring().map((r) => r.account_id);
+    trash = { enabled: true, items: demoStore.getTrash() };
   } else {
     const supabase = await createClient();
-    const [{ data: accounts }, { data: transactions }] = await Promise.all([
+    const [{ data: accounts }, { data: transactions }, { data: recurring }, trashResult] = await Promise.all([
       supabase.from("accounts").select("*").order("created_at", { ascending: true }),
       fetchAllTransactions(supabase).then((data) => ({ data })),
+      supabase.from("recurring_transactions").select("account_id"),
+      fetchTrash(supabase),
     ]);
     accountsList = (accounts ?? []) as Account[];
     transactionsList = (transactions ?? []) as Transaction[];
+    recurringAccountIds = ((recurring ?? []) as { account_id: string }[]).map((r) => r.account_id);
+    trash = trashResult;
   }
+
+  const countBy = (ids: string[]) =>
+    ids.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map<string, number>());
+  const txCount = countBy(transactionsList.map((t) => t.account_id));
+  const recurringCount = countBy(recurringAccountIds);
 
   const rates = await getDollarRates();
   const balances = new Map(accountsList.map((a) => [a.id, accountBalance(a, transactionsList)]));
@@ -103,7 +118,13 @@ export default async function AccountsPage() {
                     id={account.id}
                     action={deleteAccount}
                     title={`¿Eliminar "${account.name}"?`}
-                    description="También se borran todos sus movimientos. No se puede deshacer."
+                    warning={
+                      trash.enabled
+                        ? `Junto con la cuenta se van a la papelera ${whatGoesWith(txCount.get(account.id) ?? 0, recurringCount.get(account.id) ?? 0)}. Podés restaurar todo durante ${TRASH_DAYS} días.`
+                        : `Junto con la cuenta se borran para siempre ${whatGoesWith(txCount.get(account.id) ?? 0, recurringCount.get(account.id) ?? 0)}. No se puede deshacer.`
+                    }
+                    confirmLabel={trash.enabled ? "Mandar a la papelera" : "Borrar todo"}
+                    successMessage={trash.enabled ? "Cuenta en la papelera" : "Cuenta eliminada"}
                   />
                 </div>
                 <div>
@@ -123,6 +144,19 @@ export default async function AccountsPage() {
         )}
       </CardContent>
     </Card>
+    {trash.items.length > 0 && (
+      <Card className="finance-card">
+        <CardHeader>
+          <CardTitle className="font-heading text-xl">Papelera</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Cuentas que borraste. Al restaurarlas vuelven con sus movimientos y gastos fijos.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <TrashList items={trash.items} />
+        </CardContent>
+      </Card>
+    )}
     </div>
   );
 }

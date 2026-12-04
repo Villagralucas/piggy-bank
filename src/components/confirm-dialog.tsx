@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +15,8 @@ import {
 export interface ConfirmOptions {
   title: string;
   description?: string;
+  /** Highlighted notice under the description, for what else gets lost. */
+  warning?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   /** Red button and trash icon, for deletes. Defaults to true. */
@@ -68,6 +70,15 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               <DialogDescription className="text-center">{options.description}</DialogDescription>
             )}
           </DialogHeader>
+          {options?.warning && (
+            <p
+              role="alert"
+              className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <span>{options.warning}</span>
+            </p>
+          )}
           <DialogFooter className="mt-2 grid grid-cols-2 gap-2 sm:flex-none">
             <Button variant="outline" onClick={() => finish(false)}>
               {options?.cancelLabel ?? "Cancelar"}

@@ -12,21 +12,27 @@ export function DeleteButton({
   action,
   title = "¿Eliminar?",
   description,
+  warning,
+  confirmLabel,
+  successMessage = "Eliminado",
 }: {
   id: string;
   action: (id: string) => Promise<void>;
   title?: string;
   description?: string;
+  warning?: string;
+  confirmLabel?: string;
+  successMessage?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const confirm = useConfirm();
 
   async function handleClick() {
-    if (!(await confirm({ title, description }))) return;
+    if (!(await confirm({ title, description, warning, confirmLabel }))) return;
     startTransition(async () => {
       try {
         await action(id);
-        toast.success("Eliminado");
+        toast.success(successMessage);
       } catch (err) {
         toast.error(errorMessage(err, "No se pudo eliminar"));
       }
