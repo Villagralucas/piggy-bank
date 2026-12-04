@@ -15,8 +15,13 @@ function timeLabel(iso: string) {
   }).format(new Date(iso));
 }
 
+/** The real is worth a few hundred pesos, so two decimals are enough. */
+function formatRate(n: number) {
+  return formatCurrency(Math.round(n * 100) / 100);
+}
+
 /**
- * Today's blue and official dollar. Tapping one makes it the rate used to
+ * Today's blue and official dollar, plus the real for reference. Tapping a dollar one makes it the rate used to
  * show USD accounts in pesos.
  */
 export function DollarQuotes({ rates, className }: { rates: DollarRates; className?: string }) {
@@ -63,6 +68,17 @@ export function DollarQuotes({ rates, className }: { rates: DollarRates; classNa
           </button>
         );
       })}
+      {rates.real && (
+        <div className="col-span-full rounded-xl border bg-card px-3 py-2">
+          <span className="block text-xs text-muted-foreground">Real brasileño</span>
+          <span className="mt-0.5 block font-heading text-base font-semibold tabular-nums">
+            {formatRate(rates.real.buy)} <span className="text-muted-foreground">/</span> {formatRate(rates.real.sell)}
+          </span>
+          <span className="block text-[11px] text-muted-foreground">
+            Compra / venta · {timeLabel(rates.real.updatedAt)} hs
+          </span>
+        </div>
+      )}
     </div>
   );
 }
