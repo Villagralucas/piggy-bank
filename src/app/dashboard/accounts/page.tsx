@@ -16,6 +16,9 @@ import { DeleteButton } from "@/components/delete-button";
 import { deleteAccount } from "@/app/dashboard/accounts/actions";
 import { TrashList } from "@/components/accounts/trash-list";
 import { TRASH_DAYS, fetchTrash, whatGoesWith } from "@/lib/trash";
+import { getSelectedAccount } from "@/lib/selected-account";
+import { ViewAccountButton } from "@/components/accounts/view-account-button";
+import { cn } from "@/lib/utils";
 
 const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   cash: "Efectivo",
@@ -56,7 +59,7 @@ export default async function AccountsPage() {
   const txCount = countBy(transactionsList.map((t) => t.account_id));
   const recurringCount = countBy(recurringAccountIds);
 
-  const rates = await getDollarRates();
+  const [rates, selected] = await Promise.all([getDollarRates(), getSelectedAccount(accountsList)]);
   const balances = new Map(accountsList.map((a) => [a.id, accountBalance(a, transactionsList)]));
   const splits = new Map(accountsList.map((a) => [a.id, balanceByMedium(a, transactionsList)]));
   const hasUsd = accountsList.some((a) => a.currency === "USD");
@@ -90,7 +93,7 @@ export default async function AccountsPage() {
       </CardContent>
     </Card>
     <Card className="finance-card">
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="font-heading text-xl">Cuentas</CardTitle>
         <div className="flex items-center gap-2">
           {accountsList.length > 0 && <ResetBalancesButton />}
@@ -107,7 +110,10 @@ export default async function AccountsPage() {
             {accountsList.map((account) => (
               <div
                 key={account.id}
-                className="finance-panel flex flex-col gap-3 rounded-lg p-4"
+                className={cn(
+                  "finance-panel flex flex-col gap-3 rounded-lg p-4",
+                  selected?.id === account.id && "ring-2 ring-primary"
+                )}
               >
                 <div className="flex items-start justify-between">
                   <div>
@@ -150,6 +156,9 @@ export default async function AccountsPage() {
                     </div>
                   ))}
                 </dl>
+                {accountsList.length > 1 && (
+                  <ViewAccountButton id={account.id} active={selected?.id === account.id} />
+                )}
               </div>
             ))}
           </div>

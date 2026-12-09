@@ -60,6 +60,7 @@ export function TransactionDialog({
   defaultOpen = false,
   defaultType = "expense",
   listenQuickAdd = false,
+  defaultAccountId = null,
 }: {
   accounts: Account[];
   categories: Category[];
@@ -70,6 +71,8 @@ export function TransactionDialog({
   defaultType?: TransactionType;
   /** Open when the floating "+" button is tapped (only one dialog per page should). */
   listenQuickAdd?: boolean;
+  /** The account picked in the account switcher: new movements go there. */
+  defaultAccountId?: string | null;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [pending, startTransition] = useTransition();
@@ -94,6 +97,7 @@ export function TransactionDialog({
   const lastAccountId = useSyncExternalStore(subscribeNoop, readLastAccount, () => null);
   const accountId =
     chosenAccountId ??
+    (defaultAccountId && accounts.some((a) => a.id === defaultAccountId) ? defaultAccountId : null) ??
     (accounts.some((a) => a.id === lastAccountId) ? lastAccountId : (accounts[0]?.id ?? null));
   const currency = accounts.find((a) => a.id === accountId)?.currency ?? "ARS";
   // Efectivo or digital: follows the account (cash accounts → efectivo) until

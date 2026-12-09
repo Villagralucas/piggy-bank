@@ -5,6 +5,8 @@ import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
 import type { Account, Category, Transaction } from "@/lib/types";
 import { MEDIUM_LABELS, mediumOf } from "@/lib/medium";
+import { getSelectedAccount } from "@/lib/selected-account";
+import { AccountSwitcher } from "@/components/accounts/account-switcher";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { BackupButtons } from "@/components/backup/backup-buttons";
@@ -40,6 +42,10 @@ export default async function TransactionsPage() {
     transactionsList = (transactions ?? []) as Transaction[];
   }
 
+  // Only the movements of the account picked in the switcher, if any.
+  const selected = await getSelectedAccount(accountsList);
+  if (selected) transactionsList = transactionsList.filter((t) => t.account_id === selected.id);
+
   const accountMap = new Map(accountsList.map((a) => [a.id, a]));
   const categoryMap = new Map(categoriesList.map((c) => [c.id, c]));
 
@@ -52,12 +58,14 @@ export default async function TransactionsPage() {
   }));
 
   return (
+    <div className="flex flex-col gap-4 lg:gap-5">
+    <AccountSwitcher accounts={accountsList} selectedId={selected?.id ?? null} />
     <Card className="finance-card">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle className="font-heading text-xl">Movimientos</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
           <BackupButtons />
-          <TransactionDialog accounts={accountsList} categories={categoriesList} />
+          <TransactionDialog accounts={accountsList} categories={categoriesList} defaultAccountId={selected?.id ?? null} />
         </div>
       </CardHeader>
       <CardContent>
@@ -68,7 +76,9 @@ export default async function TransactionsPage() {
           </p>
         ) : transactionsList.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Todavía no hay movimientos registrados.
+            {selected
+              ? `Todavía no hay movimientos en ${selected.name}.`
+              : "Todavía no hay movimientos registrados."}
           </p>
         ) : (
           <TransactionsDataTable
@@ -81,5 +91,6 @@ export default async function TransactionsPage() {
         )}
       </CardContent>
     </Card>
+    </div>
   );
 }

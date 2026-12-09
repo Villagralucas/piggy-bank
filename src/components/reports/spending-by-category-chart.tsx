@@ -11,7 +11,13 @@ export interface CategorySlice {
   color: string;
 }
 
-export function SpendingByCategoryChart({ data: raw }: { data: CategorySlice[] }) {
+export function SpendingByCategoryChart({
+  data: raw,
+  currency = "ARS",
+}: {
+  data: CategorySlice[];
+  currency?: string;
+}) {
   // Biggest category in the full accent, the rest in lighter shades of it.
   const data = raw
     .slice()
@@ -49,12 +55,12 @@ export function SpendingByCategoryChart({ data: raw }: { data: CategorySlice[] }
                 <Cell key={entry.name} fill="var(--primary)" fillOpacity={entry.opacity} />
               ))}
             </Pie>
-            <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+            <Tooltip formatter={(value) => formatCurrency(Number(value), currency)} />
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <PiggyBank className="size-7 text-primary" strokeWidth={1.75} aria-hidden="true" />
-          <span className="mt-1 font-heading text-sm font-semibold tabular-nums">{formatCurrency(total)}</span>
+          <span className="mt-1 font-heading text-sm font-semibold tabular-nums">{formatCurrency(total, currency)}</span>
           <span className="text-[0.6875rem] text-muted-foreground">en total</span>
         </div>
       </div>
@@ -69,7 +75,7 @@ export function SpendingByCategoryChart({ data: raw }: { data: CategorySlice[] }
             <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">
               {Math.round((entry.value / total) * 100)}%
             </span>
-            <span className="w-24 text-right font-medium tabular-nums">{formatCurrency(entry.value)}</span>
+            <span className="w-24 text-right font-medium tabular-nums">{formatCurrency(entry.value, currency)}</span>
           </li>
         ))}
       </ul>

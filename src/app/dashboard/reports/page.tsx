@@ -3,7 +3,10 @@ import { fetchAllTransactions } from "@/lib/queries";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
-import type { Category, Transaction } from "@/lib/types";
+import type { Account, Category, Transaction } from "@/lib/types";
+import { getSelectedAccount } from "@/lib/selected-account";
+import { getDollarRates, toPesos } from "@/lib/dollar";
+import { AccountSwitcher } from "@/components/accounts/account-switcher";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   SpendingByCategoryChart,
@@ -21,23 +24,40 @@ const MONTH_LABELS = [
 
 export default async function ReportsPage() {
   await syncRecurring();
+  let accountsList: Account[];
   let categoriesList: Category[];
   let transactionsList: Transaction[];
 
   if (await isDemo()) {
+    accountsList = demoStore.getAccounts();
     categoriesList = demoStore.getCategories();
     transactionsList = [...demoStore.getTransactions()].sort((a, b) =>
       a.occurred_at.localeCompare(b.occurred_at)
     );
   } else {
     const supabase = await createClient();
-    const [{ data: categories }, { data: transactions }] = await Promise.all([
+    const [{ data: accounts }, { data: categories }, { data: transactions }] = await Promise.all([
+      supabase.from("accounts").select("*").order("name"),
       supabase.from("categories").select("*"),
       fetchAllTransactions(supabase, { ascending: true }).then((data) => ({ data })),
     ]);
+    accountsList = (accounts ?? []) as Account[];
     categoriesList = (categories ?? []) as Category[];
     transactionsList = (transactions ?? []) as Transaction[];
   }
+
+  // Only the account picked in the switcher (in its currency), or all of
+  // them added up in pesos, the same as the Resumen.
+  const [selected, rates] = await Promise.all([getSelectedAccount(accountsList), getDollarRates()]);
+  const currencyOf = new Map(accountsList.map((a) => [a.id, a.currency]));
+  const currency = selected?.currency ?? "ARS";
+  transactionsList = selected
+    ? transactionsList
+        .filter((t) => t.account_id === selected.id)
+        .map((t) => ({ ...t, amount: Number(t.amount) }))
+    : transactionsList
+        .filter((t) => rates || currencyOf.get(t.account_id) !== "USD")
+        .map((t) => ({ ...t, amount: toPesos(Number(t.amount), currencyOf.get(t.account_id) ?? "ARS", rates) }));
   const categoryMap = new Map(categoriesList.map((c) => [c.id, c]));
 
   const now = new Date();
@@ -79,6 +99,8 @@ export default async function ReportsPage() {
   });
 
   return (
+    <div className="flex flex-col gap-4 lg:gap-5">
+    <AccountSwitcher accounts={accountsList} selectedId={selected?.id ?? null} />
     <div className="grid gap-6 xl:grid-cols-5">
       <Card className="finance-card xl:col-span-2">
         <CardHeader>
@@ -87,7 +109,7 @@ export default async function ReportsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <SpendingByCategoryChart data={Array.from(spendingByCategory.values())} />
+          <SpendingByCategoryChart data={Array.from(spendingByCategory.values())} currency={currency} />
         </CardContent>
       </Card>
 
@@ -98,9 +120,10 @@ export default async function ReportsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <MonthlyTrendChart data={trendData} />
+          <MonthlyTrendChart data={trendData} currency={currency} />
         </CardContent>
       </Card>
+    </div>
     </div>
   );
 }
