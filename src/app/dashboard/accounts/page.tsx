@@ -156,9 +156,16 @@ export default async function AccountsPage() {
                     </div>
                   ))}
                 </dl>
-                {accountsList.length > 1 && (
-                  <ViewAccountButton id={account.id} active={selected?.id === account.id} />
-                )}
+                <div className="mt-auto flex items-center justify-between gap-2">
+                  {accountsList.length > 1 ? (
+                    <ViewAccountButton id={account.id} active={selected?.id === account.id} />
+                  ) : (
+                    <span />
+                  )}
+                  {Math.round(balances.get(account.id)! * 100) !== 0 && (
+                    <ResetBalancesButton account={{ id: account.id, name: account.name }} />
+                  )}
+                </div>
               </div>
             ))}
           </div>
