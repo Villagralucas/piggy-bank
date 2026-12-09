@@ -1,6 +1,8 @@
 export type AccountType = "cash" | "bank" | "card" | "savings" | "other";
 export type TransactionType = "income" | "expense";
 export type CategoryKind = "income" | "expense";
+/** Where the money of a movement went or came from, inside its account. */
+export type Medium = "cash" | "digital";
 
 export interface Account {
   id: string;
@@ -34,6 +36,8 @@ export interface Transaction {
   occurred_at: string;
   created_at: string;
   recurring_id?: string | null;
+  /** Efectivo o digital. Null on movements from before this existed: see mediumOf(). */
+  medium?: Medium | null;
 }
 
 export interface SavingsGoal {

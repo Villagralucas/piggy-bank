@@ -122,6 +122,10 @@ const demoTransactions: Transaction[] = demoTransactionSeeds.map(
     description,
     occurred_at: daysAgo(days),
     created_at: now,
+    // A few bank-account movements paid or charged in cash, to show the split.
+    ...(account === "Cuenta corriente" && ["Venta usado", "Freelance"].includes(description)
+      ? { medium: "cash" as const }
+      : {}),
   })
 );
 
@@ -222,7 +226,7 @@ export const demoStore = {
 
   createTransaction(
     data: Pick<Transaction, "account_id" | "category_id" | "type" | "amount" | "description" | "occurred_at"> &
-      Partial<Pick<Transaction, "recurring_id">>
+      Partial<Pick<Transaction, "recurring_id" | "medium">>
   ) {
     const transaction: Transaction = { id: uid(), user_id: DEMO_USER_ID, created_at: new Date().toISOString(), ...data };
     demoTransactions.push(transaction);

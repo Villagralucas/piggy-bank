@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
-import type { Category, Transaction, TransactionType } from "@/lib/types";
+import type { Category, Medium, Transaction, TransactionType } from "@/lib/types";
 import { budgetAlertMessage, categoryBudgetStatus } from "@/lib/budget-alerts";
 import { argentinaNow, monthKey } from "@/lib/recurring";
 
@@ -35,6 +35,8 @@ export async function createTransaction(formData: FormData) {
   const amount = Number(formData.get("amount") ?? 0);
   const description = String(formData.get("description") ?? "").trim() || null;
   const occurred_at = String(formData.get("occurred_at") ?? "");
+  const rawMedium = String(formData.get("medium") ?? "");
+  const medium: Medium | null = rawMedium === "cash" || rawMedium === "digital" ? rawMedium : null;
 
   if (!account_id) throw new Error("Selecciona una cuenta");
   if (!amount || amount <= 0) throw new Error("El monto debe ser mayor a 0");
@@ -53,6 +55,7 @@ export async function createTransaction(formData: FormData) {
       amount,
       description,
       occurred_at,
+      medium,
     });
     revalidateAll();
     if (!checkBudget) return { warning: null };
@@ -67,15 +70,13 @@ export async function createTransaction(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("No autenticado");
 
-  const { error } = await supabase.from("transactions").insert({
-    user_id: user.id,
-    account_id,
-    category_id,
-    type,
-    amount,
-    description,
-    occurred_at,
-  });
+  const row = { user_id: user.id, account_id, category_id, type, amount, description, occurred_at };
+  let { error } = await supabase.from("transactions").insert({ ...row, medium });
+  // Until supabase/007-efectivo-digital.sql is run there's no "medium"
+  // column: save the movement anyway, without it.
+  if (error && error.message.includes("medium")) {
+    ({ error } = await supabase.from("transactions").insert(row));
+  }
 
   if (error) throw new Error(error.message);
 
