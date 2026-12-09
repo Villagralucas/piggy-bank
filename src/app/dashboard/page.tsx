@@ -11,6 +11,9 @@ import { CategoryBudgetsDialog } from "@/components/dashboard/category-budgets-d
 import { categoryShade } from "@/lib/palette";
 import { DollarQuotes } from "@/components/dollar/dollar-quotes";
 import { WelcomeBanner } from "@/components/dashboard/welcome-banner";
+import { AccountSwitcher } from "@/components/accounts/account-switcher";
+import { getSelectedAccount } from "@/lib/selected-account";
+import { accountBalance } from "@/lib/balances";
 import type { Account, Category, SavingsGoal, Transaction } from "@/lib/types";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,19 +82,28 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const thisKey = monthKeyOf(now);
   const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevKey = monthKeyOf(prevDate);
-  const [budget, rates, monthStarts] = await Promise.all([
+  const [budget, rates, monthStarts, selected] = await Promise.all([
     getMonthlyBudget(),
     getDollarRates(),
     getMonthStarts([thisKey]),
+    getSelectedAccount(accountsList),
   ]);
 
-  // Everything on this page is in pesos: movements of USD accounts are
-  // converted at the chosen dollar (or left out if there's no quote today).
   const currencyOf = new Map(accountsList.map((a) => [a.id, a.currency]));
-  const allTransactions = transactionsList;
-  transactionsList = allTransactions
-    .filter((t) => rates || currencyOf.get(t.account_id) !== "USD")
-    .map((t) => ({ ...t, amount: toPesos(Number(t.amount), currencyOf.get(t.account_id) ?? "ARS", rates) }));
+  // With an account picked in the switcher, every number here is only that
+  // account's, in its own currency. With "Todas", everything is added up in
+  // pesos: movements of USD accounts are converted at the chosen dollar (or
+  // left out if there's no quote today).
+  const allTransactions = selected
+    ? transactionsList.filter((t) => t.account_id === selected.id)
+    : transactionsList;
+  const displayCurrency = selected?.currency ?? "ARS";
+  const money = (n: number) => formatCurrency(n, displayCurrency);
+  transactionsList = selected
+    ? allTransactions.map((t) => ({ ...t, amount: Number(t.amount) }))
+    : allTransactions
+        .filter((t) => rates || currencyOf.get(t.account_id) !== "USD")
+        .map((t) => ({ ...t, amount: toPesos(Number(t.amount), currencyOf.get(t.account_id) ?? "ARS", rates) }));
 
   const thisMonth = transactionsList.filter((t) => t.occurred_at.startsWith(thisKey));
   const prevMonth = transactionsList.filter((t) => t.occurred_at.startsWith(prevKey));
@@ -101,8 +113,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const monthBalance = monthIncome - monthExpense;
   // Each month starts from zero: what the user loaded for the month, plus
   // this month's income, minus this month's spending.
-  const monthStart = monthStarts[thisKey] ?? null;
-  const monthAvailable = (monthStart ?? 0) + monthBalance;
+  // For a single account, what's left is simply its balance (initial balance
+  // plus all its income minus all its spending): a new account starts at its
+  // initial balance, 0 by default.
+  const monthStart = selected ? null : (monthStarts[thisKey] ?? null);
+  const monthAvailable = selected ? accountBalance(selected, transactionsList) : (monthStart ?? 0) + monthBalance;
   const incomeChange = percentChange(monthIncome, sumBy(prevMonth, "income"));
   const expenseChange = percentChange(monthExpense, sumBy(prevMonth, "expense"));
 
@@ -164,6 +179,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     <div className="page-fill flex flex-col gap-4 lg:gap-5">
       {bienvenida === "1" && <WelcomeBanner hasAccounts={accountsList.length > 0} />}
 
+      <AccountSwitcher accounts={accountsList} selectedId={selected?.id ?? null} />
+
       {/* Dollar quotes on phones (the sidebar shows them on desktop) */}
       {rates && <DollarQuotes rates={rates} className="lg:hidden" />}
       {/* The trigger lives in the nav (sidebar / bottom "+"); this opens on QUICK_ADD_EVENT. */}
@@ -176,6 +193,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           defaultOpen={nuevo === "gasto" || nuevo === "ingreso"}
           defaultType={nuevo === "ingreso" ? "income" : "expense"}
           listenQuickAdd
+          defaultAccountId={selected?.id ?? null}
         />
       </div>
 
@@ -188,10 +206,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           </p>
           <ul className="flex flex-col gap-1.5 text-sm">
             {budget !== null && budget > 0 && monthExpense / budget >= ALERT_THRESHOLD && (
-              <AlertRow name="Total del mes" ratio={monthExpense / budget} spent={monthExpense} limit={budget} />
+              <AlertRow name="Total del mes" ratio={monthExpense / budget} spent={monthExpense} limit={budget} currency={displayCurrency} />
             )}
             {alerts.map((a) => (
-              <AlertRow key={a.id} name={a.name} ratio={a.ratio} spent={a.spent} limit={a.budget} />
+              <AlertRow key={a.id} name={a.name} ratio={a.ratio} spent={a.spent} limit={a.budget} currency={displayCurrency} />
             ))}
           </ul>
         </div>
@@ -201,25 +219,35 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
         <StatCard
           icon={Scale}
-          label={`Te queda en ${MONTH_LONG[now.getMonth()]}`}
+          label={selected ? `Te queda en ${selected.name}` : `Te queda en ${MONTH_LONG[now.getMonth()]}`}
           dataTour="disponible"
-          value={formatCurrency(monthAvailable)}
+          value={money(monthAvailable)}
           valueClassName={monthAvailable >= 0 ? "text-success" : "text-destructive"}
           footer={
             <span className={monthAvailable >= 0 ? "text-success" : "text-destructive"}>
-              {monthAvailable >= 0 ? "Cerrás en verde" : "Vas en rojo este mes"}
+              {selected
+                ? monthAvailable >= 0
+                  ? "Saldo de la cuenta"
+                  : "La cuenta está en rojo"
+                : monthAvailable >= 0
+                  ? "Cerrás en verde"
+                  : "Vas en rojo este mes"}
             </span>
           }
           note={
-            monthStart
-              ? `Arrancaste con ${formatCurrency(monthStart)}, más ingresos, menos gastos`
+            selected
+              ? Number(selected.initial_balance) > 0
+                ? `Arrancó con ${money(Number(selected.initial_balance))}, más ingresos, menos gastos`
+                : "Arrancó en 0: ingresos menos gastos de esta cuenta"
+              : monthStart
+              ? `Arrancaste con ${money(monthStart)}, más ingresos, menos gastos`
               : "Ingresos menos gastos del mes"
           }
         />
         <StatCard
           icon={TrendingUp}
           label="Ingresos"
-          value={formatCurrency(monthIncome)}
+          value={money(monthIncome)}
           footer={<Change value={incomeChange} goodWhenUp />}
           note="Lo que entró este mes"
         />
@@ -227,7 +255,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           icon={TrendingDown}
           label="Gastos"
           dataTour="presupuesto"
-          value={formatCurrency(monthExpense)}
+          value={money(monthExpense)}
           action={<BudgetDialog budget={budget} />}
           footer={
             budget === null ? (
@@ -242,8 +270,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             budget === null
               ? "Definí un presupuesto para controlarlo"
               : budgetLeft! >= 0
-                ? `Te quedan ${formatCurrency(budgetLeft!)} de ${formatCurrency(budget)}`
-                : `Gastaste ${formatCurrency(-budgetLeft!)} de más`
+                ? `Te quedan ${money(budgetLeft!)} de ${money(budget)}`
+                : `Gastaste ${money(-budgetLeft!)} de más`
           }
         >
           {budget !== null && (
@@ -279,7 +307,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <div className="grid gap-4 lg:grid-cols-5 xl:grid-cols-12">
         <Card className="finance-card lg:col-span-3 xl:col-span-5">
           <CardContent className="flex-1">
-            <TrendCard data={trend} />
+            <TrendCard data={trend} currency={displayCurrency} />
           </CardContent>
         </Card>
         <Card className="finance-card lg:col-span-2 xl:col-span-3" data-tour="categorias">
@@ -304,7 +332,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                         <span className="size-2 rounded-full" style={{ backgroundColor: c.color }} />
                         {c.name}
                       </span>
-                      <span className="font-medium tabular-nums">{formatCurrency(c.value)}</span>
+                      <span className="font-medium tabular-nums">{money(c.value)}</span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
                       <div
@@ -323,8 +351,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                       {Math.round((c.value / monthExpense) * 100)}% de tus gastos
                       {c.budget !== null &&
                         (c.value > c.budget
-                          ? ` · te pasaste ${formatCurrency(c.value - c.budget)}`
-                          : ` · quedan ${formatCurrency(c.budget - c.value)} de ${formatCurrency(c.budget)}`)}
+                          ? ` · te pasaste ${money(c.value - c.budget)}`
+                          : ` · quedan ${money(c.budget - c.value)} de ${money(c.budget)}`)}
                     </p>
                   </li>
                 ))}
@@ -462,11 +490,13 @@ function AlertRow({
   ratio,
   spent,
   limit,
+  currency,
 }: {
   name: string;
   ratio: number;
   spent: number;
   limit: number;
+  currency?: string;
 }) {
   const over = ratio >= 1;
   return (
@@ -478,7 +508,7 @@ function AlertRow({
         </span>
       </span>
       <span className="text-muted-foreground tabular-nums">
-        {formatCurrency(spent)} de {formatCurrency(limit)}
+        {formatCurrency(spent, currency)} de {formatCurrency(limit, currency)}
       </span>
     </li>
   );
