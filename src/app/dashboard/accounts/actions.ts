@@ -114,10 +114,11 @@ export async function purgeAccount(trashId: string): Promise<ActionResult> {
  * Puts every account's balance at zero without touching any movement:
  * the initial balance is adjusted so that initial + income − expenses = 0.
  */
-export async function resetAccountBalances() {
+/** Puts accounts at $ 0 without deleting movements: all of them, or only `accountId`. */
+export async function resetAccountBalances(accountId?: string) {
   if (await isDemo()) {
     const transactions = demoStore.getTransactions();
-    for (const account of demoStore.getAccounts()) {
+    for (const account of demoStore.getAccounts().filter((a) => !accountId || a.id === accountId)) {
       const balance = accountBalance(account, transactions);
       demoStore.setInitialBalance(account.id, Number(account.initial_balance) - balance);
     }
@@ -138,7 +139,7 @@ export async function resetAccountBalances() {
   if (error) throw new Error(error.message);
 
   const txs = (transactions as Transaction[]).map((t) => ({ ...t, amount: Number(t.amount) }));
-  for (const account of (accounts ?? []) as Account[]) {
+  for (const account of ((accounts ?? []) as Account[]).filter((a) => !accountId || a.id === accountId)) {
     const balance = Math.round(accountBalance(account, txs) * 100) / 100;
     if (balance === 0) continue;
     const { error: updateError } = await supabase
