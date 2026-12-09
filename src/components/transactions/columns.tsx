@@ -20,6 +20,8 @@ import type { TransactionsTableFeatures } from "./data-table-features"
 
 export type TransactionRow = Transaction & {
   accountName: string
+  /** "Efectivo" or "Digital" */
+  mediumLabel: string
   currency: string
   category?: Category
 }
@@ -99,6 +101,12 @@ export function createColumns({
     }),
     columnHelper.accessor("accountName", {
       header: "Cuenta",
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap">
+          {row.original.accountName}
+          <span className="text-muted-foreground"> · {row.original.mediumLabel}</span>
+        </span>
+      ),
       sortFn: "text",
     }),
     columnHelper.accessor("category", {

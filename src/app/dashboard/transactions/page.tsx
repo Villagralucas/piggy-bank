@@ -4,6 +4,7 @@ import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
 import type { Account, Category, Transaction } from "@/lib/types";
+import { MEDIUM_LABELS, mediumOf } from "@/lib/medium";
 import { getSelectedAccount } from "@/lib/selected-account";
 import { AccountSwitcher } from "@/components/accounts/account-switcher";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +52,7 @@ export default async function TransactionsPage() {
   const rows: TransactionRow[] = transactionsList.map((t) => ({
     ...t,
     accountName: accountMap.get(t.account_id)?.name ?? "—",
+    mediumLabel: MEDIUM_LABELS[mediumOf(t, accountMap.get(t.account_id))],
     currency: accountMap.get(t.account_id)?.currency ?? "ARS",
     category: t.category_id ? categoryMap.get(t.category_id) : undefined,
   }));

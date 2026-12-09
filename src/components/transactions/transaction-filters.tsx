@@ -98,7 +98,7 @@ export function applyFilters(rows: TransactionRow[], f: Filters) {
     if (to && r.occurred_at > to) return false
     if (words.length) {
       const haystack = normalize(
-        [r.description ?? "", r.accountName, r.category?.name ?? "", String(r.amount)].join(" ")
+        [r.description ?? "", r.accountName, r.mediumLabel, r.category?.name ?? "", String(r.amount)].join(" ")
       )
       if (!words.every((w) => haystack.includes(w))) return false
     }

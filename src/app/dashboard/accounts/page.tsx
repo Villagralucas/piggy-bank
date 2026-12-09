@@ -5,6 +5,7 @@ import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
 import type { Account, AccountType, Transaction, TrashItem } from "@/lib/types";
 import { accountBalance } from "@/lib/balances";
+import { balanceByMedium } from "@/lib/medium";
 import { formatCurrency } from "@/lib/utils";
 import { getDollarRates, toPesos } from "@/lib/dollar";
 import { DollarQuotes } from "@/components/dollar/dollar-quotes";
@@ -60,6 +61,7 @@ export default async function AccountsPage() {
 
   const [rates, selected] = await Promise.all([getDollarRates(), getSelectedAccount(accountsList)]);
   const balances = new Map(accountsList.map((a) => [a.id, accountBalance(a, transactionsList)]));
+  const splits = new Map(accountsList.map((a) => [a.id, balanceByMedium(a, transactionsList)]));
   const hasUsd = accountsList.some((a) => a.currency === "USD");
   const totalPesos = accountsList.reduce(
     (sum, a) => (a.currency === "USD" && !rates ? sum : sum + toPesos(balances.get(a.id)!, a.currency, rates)),
@@ -144,6 +146,16 @@ export default async function AccountsPage() {
                     </p>
                   )}
                 </div>
+                <dl className="grid grid-cols-2 gap-2 border-t pt-3 text-sm">
+                  {(["cash", "digital"] as const).map((m) => (
+                    <div key={m}>
+                      <dt className="text-xs text-muted-foreground">{m === "cash" ? "Efectivo" : "Digital"}</dt>
+                      <dd className="font-medium tabular-nums">
+                        {formatCurrency(splits.get(account.id)![m], account.currency)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
                 {accountsList.length > 1 && (
                   <ViewAccountButton id={account.id} active={selected?.id === account.id} />
                 )}
