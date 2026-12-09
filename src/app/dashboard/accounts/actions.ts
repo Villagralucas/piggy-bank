@@ -8,6 +8,7 @@ import { fetchAllTransactions } from "@/lib/queries";
 import { accountBalance } from "@/lib/balances";
 import type { Account, AccountType, Transaction } from "@/lib/types";
 import type { ActionResult } from "@/lib/action-error";
+import { selectAccount } from "@/app/dashboard/actions";
 
 function revalidateAll() {
   revalidatePath("/dashboard");
@@ -24,7 +25,8 @@ export async function createAccount(formData: FormData) {
   if (!name) throw new Error("El nombre de la cuenta es obligatorio");
 
   if (await isDemo()) {
-    demoStore.createAccount({ name, type, currency, initial_balance });
+    const account = demoStore.createAccount({ name, type, currency, initial_balance });
+    await selectAccount(account.id);
     revalidateAll();
     return;
   }
@@ -35,15 +37,23 @@ export async function createAccount(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("No autenticado");
 
-  const { error } = await supabase.from("accounts").insert({
-    user_id: user.id,
-    name,
-    type,
-    currency,
-    initial_balance,
-  });
+  const { data, error } = await supabase
+    .from("accounts")
+    .insert({
+      user_id: user.id,
+      name,
+      type,
+      currency,
+      initial_balance,
+    })
+    .select("id")
+    .single();
 
   if (error) throw new Error(error.message);
+
+  // A new account starts on its own: the app switches to it, so its numbers
+  // start from its initial balance instead of mixing in the other accounts.
+  if (data?.id) await selectAccount(data.id);
 
   revalidateAll();
 }

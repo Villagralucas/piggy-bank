@@ -26,7 +26,7 @@ const RANGES = [
 ];
 
 /** Income vs. expenses over the last N months. `data` holds the last 12 months, oldest first. */
-export function TrendCard({ data }: { data: TrendPoint[] }) {
+export function TrendCard({ data, currency = "ARS" }: { data: TrendPoint[]; currency?: string }) {
   const [range, setRange] = useState("6");
   const visible = data.slice(-Number(range));
 
@@ -68,10 +68,10 @@ export function TrendCard({ data }: { data: TrendPoint[] }) {
             width={64}
             tickLine={false}
             axisLine={false}
-            tickFormatter={(v) => formatCompactCurrency(Number(v))}
+            tickFormatter={(v) => formatCompactCurrency(Number(v), currency)}
           />
           <Tooltip
-            formatter={(value) => formatCurrency(Number(value))}
+            formatter={(value) => formatCurrency(Number(value), currency)}
             contentStyle={{
               background: "var(--popover)",
               border: "1px solid var(--border)",
