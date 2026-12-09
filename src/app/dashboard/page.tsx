@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { BudgetDialog } from "@/components/dashboard/budget-dialog";
 import { TrendCard, type TrendPoint } from "@/components/dashboard/trend-card";
+import { StatCarousel } from "@/components/dashboard/stat-carousel";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -198,7 +199,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       )}
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
+      <StatCarousel>
         <StatCard
           icon={Scale}
           label={`Te queda en ${MONTH_LONG[now.getMonth()]}`}
@@ -273,7 +274,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               : `De ${formatCurrency(totalGoalTarget)} en ${goalsList.length} ${goalsList.length === 1 ? "meta" : "metas"}`
           }
         />
-      </div>
+      </StatCarousel>
 
       {/* Trend + categories + recent: side by side on wide screens so it all fits in one screen */}
       <div className="grid gap-4 lg:grid-cols-5 xl:grid-cols-12">
