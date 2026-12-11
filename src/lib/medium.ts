@@ -1,3 +1,4 @@
+import { countsForBalance } from "@/lib/balances";
 import type { Account, Medium, Transaction } from "@/lib/types";
 
 export const MEDIUM_LABELS: Record<Medium, string> = { cash: "Efectivo", digital: "Digital" };
@@ -23,7 +24,7 @@ export function balanceByMedium(account: Account, transactions: Transaction[]): 
   const split: Record<Medium, number> = { cash: 0, digital: 0 };
   split[defaultMedium(account)] += Number(account.initial_balance);
   for (const t of transactions) {
-    if (t.account_id !== account.id) continue;
+    if (!countsForBalance(account, t)) continue;
     const amount = Number(t.amount);
     split[mediumOf(t, account)] += t.type === "income" ? amount : -amount;
   }

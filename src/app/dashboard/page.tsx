@@ -237,7 +237,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           }
           note={
             selected
-              ? Number(selected.initial_balance) > 0
+              ? selected.reset_at
+                ? `Desde que la pusiste en $ 0 el ${formatDate(selected.reset_at.slice(0, 10))}: ingresos menos gastos`
+                : Number(selected.initial_balance) > 0
                 ? `Arrancó con ${money(Number(selected.initial_balance))}, más ingresos, menos gastos`
                 : "Arrancó en 0: ingresos menos gastos de esta cuenta"
               : monthStart
