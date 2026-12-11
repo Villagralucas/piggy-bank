@@ -179,9 +179,9 @@ export const demoStore = {
     demoAccounts.push(account);
     return account;
   },
-  setInitialBalance(accountId: string, initial_balance: number) {
+  resetAccount(accountId: string, reset_at: string) {
     const account = demoAccounts.find((a) => a.id === accountId);
-    if (account) account.initial_balance = initial_balance;
+    if (account) Object.assign(account, { initial_balance: 0, reset_at });
   },
   deleteAccount(accountId: string) {
     const idx = demoAccounts.findIndex((a) => a.id === accountId);

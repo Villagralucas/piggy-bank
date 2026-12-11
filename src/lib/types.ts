@@ -12,6 +12,8 @@ export interface Account {
   currency: string;
   initial_balance: number;
   created_at: string;
+  /** When the account was put at $ 0: only movements loaded after this count for its balance. */
+  reset_at?: string | null;
 }
 
 export interface Category {

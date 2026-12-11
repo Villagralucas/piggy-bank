@@ -4,9 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
-import { fetchAllTransactions } from "@/lib/queries";
-import { accountBalance } from "@/lib/balances";
-import type { Account, AccountType, Transaction } from "@/lib/types";
+import type { AccountType } from "@/lib/types";
 import type { ActionResult } from "@/lib/action-error";
 import { selectAccount } from "@/app/dashboard/actions";
 
@@ -110,17 +108,12 @@ export async function purgeAccount(trashId: string): Promise<ActionResult> {
   return {};
 }
 
-/**
- * Puts every account's balance at zero without touching any movement:
- * the initial balance is adjusted so that initial + income − expenses = 0.
- */
 /** Puts accounts at $ 0 without deleting movements: all of them, or only `accountId`. */
 export async function resetAccountBalances(accountId?: string) {
   if (await isDemo()) {
-    const transactions = demoStore.getTransactions();
+    const resetAt = new Date().toISOString();
     for (const account of demoStore.getAccounts().filter((a) => !accountId || a.id === accountId)) {
-      const balance = accountBalance(account, transactions);
-      demoStore.setInitialBalance(account.id, Number(account.initial_balance) - balance);
+      demoStore.resetAccount(account.id, resetAt);
     }
     revalidateAll();
     return;
@@ -132,22 +125,16 @@ export async function resetAccountBalances(accountId?: string) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("No autenticado");
 
-  const [{ data: accounts, error }, transactions] = await Promise.all([
-    supabase.from("accounts").select("*"),
-    fetchAllTransactions(supabase),
-  ]);
+  // The balance starts at 0 and only counts movements loaded from now on.
+  // (Before, the initial balance was adjusted to cancel the old movements, so
+  // deleting one of them later brought its amount back.)
+  let query = supabase
+    .from("accounts")
+    .update({ initial_balance: 0, reset_at: new Date().toISOString() })
+    .eq("user_id", user.id);
+  if (accountId) query = query.eq("id", accountId);
+  const { error } = await query;
   if (error) throw new Error(error.message);
-
-  const txs = (transactions as Transaction[]).map((t) => ({ ...t, amount: Number(t.amount) }));
-  for (const account of ((accounts ?? []) as Account[]).filter((a) => !accountId || a.id === accountId)) {
-    const balance = Math.round(accountBalance(account, txs) * 100) / 100;
-    if (balance === 0) continue;
-    const { error: updateError } = await supabase
-      .from("accounts")
-      .update({ initial_balance: Math.round((Number(account.initial_balance) - balance) * 100) / 100 })
-      .eq("id", account.id);
-    if (updateError) throw new Error(updateError.message);
-  }
 
   revalidateAll();
 }
