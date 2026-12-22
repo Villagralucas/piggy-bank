@@ -11,7 +11,8 @@ import { getDollarRates, toPesos } from "@/lib/dollar";
 import { DollarQuotes } from "@/components/dollar/dollar-quotes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AccountDialog } from "@/components/accounts/account-dialog";
-import { ResetBalancesButton } from "@/components/accounts/reset-balances-button";
+import { ResetAccountsDialog } from "@/components/accounts/reset-accounts-dialog";
+import { ResetBalanceButton } from "@/components/accounts/reset-balance-button";
 import { DeleteButton } from "@/components/delete-button";
 import { deleteAccount } from "@/app/dashboard/accounts/actions";
 import { TrashList } from "@/components/accounts/trash-list";
@@ -62,6 +63,9 @@ export default async function AccountsPage() {
   const [rates, selected] = await Promise.all([getDollarRates(), getSelectedAccount(accountsList)]);
   const balances = new Map(accountsList.map((a) => [a.id, accountBalance(a, transactionsList)]));
   const splits = new Map(accountsList.map((a) => [a.id, balanceByMedium(a, transactionsList)]));
+  // At $ 0 in total and in both cash and digital: nothing left to reset.
+  const isZero = (id: string) =>
+    [balances.get(id)!, splits.get(id)!.cash, splits.get(id)!.digital].every((n) => Math.round(n * 100) === 0);
   const hasUsd = accountsList.some((a) => a.currency === "USD");
   const totalPesos = accountsList.reduce(
     (sum, a) => (a.currency === "USD" && !rates ? sum : sum + toPesos(balances.get(a.id)!, a.currency, rates)),
@@ -96,7 +100,17 @@ export default async function AccountsPage() {
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="font-heading text-xl">Cuentas</CardTitle>
         <div className="flex items-center gap-2">
-          {accountsList.length > 0 && <ResetBalancesButton />}
+          {accountsList.length > 0 && (
+            <ResetAccountsDialog
+              accounts={accountsList.map((a) => ({
+                id: a.id,
+                name: a.name,
+                currency: a.currency,
+                balance: balances.get(a.id)!,
+                isZero: isZero(a.id),
+              }))}
+            />
+          )}
           <AccountDialog />
         </div>
       </CardHeader>
@@ -162,8 +176,8 @@ export default async function AccountsPage() {
                   ) : (
                     <span />
                   )}
-                  {Math.round(balances.get(account.id)! * 100) !== 0 && (
-                    <ResetBalancesButton account={{ id: account.id, name: account.name }} />
+                  {!isZero(account.id) && (
+                    <ResetBalanceButton account={{ id: account.id, name: account.name }} />
                   )}
                 </div>
               </div>

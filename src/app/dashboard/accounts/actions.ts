@@ -108,13 +108,13 @@ export async function purgeAccount(trashId: string): Promise<ActionResult> {
   return {};
 }
 
-/** Puts accounts at $ 0 without deleting movements: all of them, or only `accountId`. */
-export async function resetAccountBalances(accountId?: string) {
+/** Puts the given accounts at $ 0 without deleting their movements. */
+export async function resetAccountBalances(accountIds: string[]) {
+  if (accountIds.length === 0) throw new Error("Elegí al menos una cuenta");
+
   if (await isDemo()) {
     const resetAt = new Date().toISOString();
-    for (const account of demoStore.getAccounts().filter((a) => !accountId || a.id === accountId)) {
-      demoStore.resetAccount(account.id, resetAt);
-    }
+    for (const id of accountIds) demoStore.resetAccount(id, resetAt);
     revalidateAll();
     return;
   }
@@ -128,12 +128,11 @@ export async function resetAccountBalances(accountId?: string) {
   // The balance starts at 0 and only counts movements loaded from now on.
   // (Before, the initial balance was adjusted to cancel the old movements, so
   // deleting one of them later brought its amount back.)
-  let query = supabase
+  const { error } = await supabase
     .from("accounts")
     .update({ initial_balance: 0, reset_at: new Date().toISOString() })
-    .eq("user_id", user.id);
-  if (accountId) query = query.eq("id", accountId);
-  const { error } = await query;
+    .eq("user_id", user.id)
+    .in("id", accountIds);
   if (error) throw new Error(error.message);
 
   revalidateAll();
