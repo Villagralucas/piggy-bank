@@ -4,10 +4,7 @@ import { fetchAllTransactions } from "@/lib/queries";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
-import { getGeneralBudget } from "@/lib/settings";
 import { getDollarRates } from "@/lib/dollar";
-import { ALERT_THRESHOLD, categoryBudgetStatus, withAccountBudgets } from "@/lib/budget-alerts";
-import { CategoryBudgetsDialog } from "@/components/dashboard/category-budgets-dialog";
 import { categoryShade } from "@/lib/palette";
 import { DollarQuotes } from "@/components/dollar/dollar-quotes";
 import { WelcomeBanner } from "@/components/dashboard/welcome-banner";
@@ -19,7 +16,6 @@ import type { Account, Category, SavingsGoal, Transaction } from "@/lib/types";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
-import { BudgetDialog } from "@/components/dashboard/budget-dialog";
 import { TrendCard, type TrendPoint } from "@/components/dashboard/trend-card";
 import { StatCarousel } from "@/components/dashboard/stat-carousel";
 import {
@@ -30,7 +26,6 @@ import {
   Scale,
   TrendingDown,
   TrendingUp,
-  TriangleAlert,
 } from "lucide-react";
 
 const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -80,8 +75,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const thisKey = monthKeyOf(now);
   const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevKey = monthKeyOf(prevDate);
-  const [generalBudget, rates, selected] = await Promise.all([
-    getGeneralBudget(),
+  const [rates, selected] = await Promise.all([
     getDollarRates(),
     getSelectedAccount(accountsList),
   ]);
@@ -111,23 +105,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const totalGoalTarget = goalsInView.reduce((s, g) => s + Number(g.target_amount), 0);
   const goalsWithoutAccount = goalsList.filter((g) => !g.account_id).length;
 
-  // Each account has its own budgets. The general ones from before (in pesos)
-  // no longer apply: they are only offered while the account has none.
-  const budget = selected?.monthly_budget != null ? Number(selected.monthly_budget) : null;
-  const suggestedBudget = budget === null && displayCurrency === "ARS" ? generalBudget : null;
-  const suggestedCategoryBudgets: Record<string, number> =
-    selected && !selected.category_budgets && displayCurrency === "ARS"
-      ? Object.fromEntries(
-          categoriesList.filter((c) => Number(c.monthly_budget) > 0).map((c) => [c.id, Number(c.monthly_budget)])
-        )
-      : {};
-  categoriesList = withAccountBudgets(categoriesList, selected);
-  const budgetLeft = budget !== null ? budget - monthExpense : null;
-  const budgetUsed = budget ? Math.min(100, Math.round((monthExpense / budget) * 100)) : 0;
-
   // Spending by category this month, biggest first
   const categoryMap = new Map(categoriesList.map((c) => [c.id, c]));
-  const byCategory = new Map<string, { name: string; color: string; value: number; budget: number | null }>();
+  const byCategory = new Map<string, { name: string; color: string; value: number }>();
   for (const t of thisMonth.filter((t) => t.type === "expense")) {
     const c = t.category_id ? categoryMap.get(t.category_id) : undefined;
     const key = c?.name ?? "Sin categoría";
@@ -135,7 +115,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       name: key,
       color: c?.color ?? "#94a3b8",
       value: 0,
-      budget: c?.monthly_budget ? Number(c.monthly_budget) : null,
     };
     entry.value += Number(t.amount);
     byCategory.set(key, entry);
@@ -144,18 +123,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     .sort((a, b) => b.value - a.value)
     .map((c, i, all) => ({ ...c, color: categoryShade(i, all.length) }));
   const topCategory = categoryRanking[0]?.value ?? 0;
-
-  // Budget alerts: categories at 80%+ of their limit, and the overall budget.
-  const budgetStatus = categoryBudgetStatus(categoriesList, thisMonth);
-  const spentById: Record<string, number> = {};
-  for (const t of thisMonth) {
-    if (t.type === "expense" && t.category_id) {
-      spentById[t.category_id] = (spentById[t.category_id] ?? 0) + Number(t.amount);
-    }
-  }
-  const alerts = budgetStatus
-    .filter((b) => b.ratio >= ALERT_THRESHOLD)
-    .sort((a, b) => b.ratio - a.ratio);
 
   // Last 12 months for the trend chart
   const trend: TrendPoint[] = [];
@@ -195,24 +162,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         />
       </div>
 
-      {/* Budget alerts */}
-      {(alerts.length > 0 || (budget && monthExpense / budget >= ALERT_THRESHOLD)) && (
-        <div className="finance-card flex flex-col gap-2 rounded-2xl border p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <TriangleAlert className="size-4 text-warning" />
-            Ojo con el presupuesto
-          </p>
-          <ul className="flex flex-col gap-1.5 text-sm">
-            {budget !== null && budget > 0 && monthExpense / budget >= ALERT_THRESHOLD && (
-              <AlertRow name="Total del mes" ratio={monthExpense / budget} spent={monthExpense} limit={budget} currency={displayCurrency} />
-            )}
-            {alerts.map((a) => (
-              <AlertRow key={a.id} name={a.name} ratio={a.ratio} spent={a.spent} limit={a.budget} currency={displayCurrency} />
-            ))}
-          </ul>
-        </div>
-      )}
-
       {/* Stat cards */}
       <StatCarousel>
         <StatCard
@@ -246,44 +195,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <StatCard
           icon={TrendingDown}
           label="Gastos"
-          dataTour="presupuesto"
           value={money(monthExpense)}
-          action={
-            selected && (
-              <BudgetDialog key={selected.id} account={selected} budget={budget} suggested={suggestedBudget} />
-            )
-          }
-          footer={
-            budget === null ? (
-              <Change value={expenseChange} goodWhenUp={false} />
-            ) : (
-              <span className={budgetLeft! >= 0 ? "text-success" : "text-destructive"}>
-                {budgetLeft! >= 0 ? "Dentro del presupuesto" : "Te pasaste del presupuesto"}
-              </span>
-            )
-          }
-          note={
-            budget === null
-              ? suggestedBudget !== null
-                ? `Tu presupuesto general era de ${money(suggestedBudget)}: definí el de esta cuenta`
-                : "Definí un presupuesto para controlarlo"
-              : budgetLeft! >= 0
-                ? `Te quedan ${money(budgetLeft!)} de ${money(budget)}`
-                : `Gastaste ${money(-budgetLeft!)} de más`
-          }
-        >
-          {budget !== null && (
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all",
-                  budgetUsed >= 100 ? "bg-destructive" : budgetUsed >= 80 ? "bg-warning" : "bg-primary"
-                )}
-                style={{ width: `${budgetUsed}%` }}
-              />
-            </div>
-          )}
-        </StatCard>
+          footer={<Change value={expenseChange} goodWhenUp={false} />}
+          note="Lo que gastaste este mes"
+        />
         <StatCard
           icon={PiggyBank}
           label={selected ? `Ahorro en ${selected.name}` : "Ahorro guardado"}
@@ -314,18 +229,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </Card>
         <Card className="finance-card lg:col-span-2 xl:col-span-3" data-tour="categorias">
           <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <p className="finance-label">Gastos por categoría</p>
-              {selected && (
-                <CategoryBudgetsDialog
-                  key={selected.id}
-                  account={selected}
-                  suggested={suggestedCategoryBudgets}
-                  categories={categoriesList}
-                  spentById={spentById}
-                />
-              )}
-            </div>
+            <p className="finance-label">Gastos por categoría</p>
             <CardTitle className="font-heading text-xl xl:text-lg">
               En qué se te fue la plata este mes
             </CardTitle>
@@ -346,23 +250,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
                       <div
-                        className={cn(
-                          "h-full rounded-full",
-                          c.budget && (c.value >= c.budget ? "bg-destructive" : c.value >= c.budget * ALERT_THRESHOLD ? "bg-warning" : "")
-                        )}
+                        className="h-full rounded-full"
                         style={{
-                          width: `${Math.max(4, Math.min(100, Math.round((c.value / (c.budget ?? topCategory)) * 100)))}%`,
-                          backgroundColor:
-                            c.budget && c.value >= c.budget * ALERT_THRESHOLD ? undefined : c.color,
+                          width: `${Math.max(4, Math.round((c.value / topCategory) * 100))}%`,
+                          backgroundColor: c.color,
                         }}
                       />
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {Math.round((c.value / monthExpense) * 100)}% de tus gastos
-                      {c.budget !== null &&
-                        (c.value > c.budget
-                          ? ` · te pasaste ${money(c.value - c.budget)}`
-                          : ` · quedan ${money(c.budget - c.value)} de ${money(c.budget)}`)}
                     </p>
                   </li>
                 ))}
@@ -443,9 +339,7 @@ function StatCard({
   valueClassName,
   footer,
   note,
-  action,
   dataTour,
-  children,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -453,24 +347,18 @@ function StatCard({
   valueClassName?: string;
   footer: React.ReactNode;
   note: string;
-  action?: React.ReactNode;
   dataTour?: string;
-  children?: React.ReactNode;
 }) {
   return (
     <Card className="finance-card gap-0 py-4" data-tour={dataTour}>
       <CardContent className="flex h-full flex-col px-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Icon className="size-4" />
-            {label}
-          </span>
-          {action}
-        </div>
+        <span className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Icon className="size-4" />
+          {label}
+        </span>
         <p className={cn("mt-2 font-heading text-xl font-semibold sm:text-2xl tracking-tight tabular-nums", valueClassName)}>
           {value}
         </p>
-        {children}
         <div className="mt-auto pt-3">
           <p className="text-xs font-medium sm:text-sm">{footer}</p>
           <p className="mt-0.5 text-[0.6875rem] text-muted-foreground sm:text-xs">{note}</p>
@@ -492,34 +380,5 @@ function Change({ value, goodWhenUp }: { value: number | null; goodWhenUp: boole
       <Arrow className="size-4" />
       {Math.abs(value)}% vs. el mes pasado
     </span>
-  );
-}
-
-function AlertRow({
-  name,
-  ratio,
-  spent,
-  limit,
-  currency,
-}: {
-  name: string;
-  ratio: number;
-  spent: number;
-  limit: number;
-  currency?: string;
-}) {
-  const over = ratio >= 1;
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-      <span className="flex items-center gap-2">
-        <span className="font-medium">{name}</span>
-        <span className={over ? "text-destructive" : "text-warning"}>
-          {over ? `te pasaste (${Math.floor(ratio * 100)}%)` : `${Math.floor(ratio * 100)}% usado`}
-        </span>
-      </span>
-      <span className="text-muted-foreground tabular-nums">
-        {formatCurrency(spent, currency)} de {formatCurrency(limit, currency)}
-      </span>
-    </li>
   );
 }
