@@ -14,6 +14,8 @@ export interface ReportData {
   account: string;
   currency: string;
   periodLabel: string;
+  /** How the totals name the period: "la semana" or "el mes". */
+  periodNoun: string;
   from: string;
   to: string;
   movements: ReportMovement[];
@@ -38,7 +40,9 @@ const s = StyleSheet.create({
   categoryRow: { flexDirection: "row", marginBottom: 4 },
   track: { height: 5, borderRadius: 2.5, backgroundColor: "#f1f1f3" },
   bar: { height: 5, borderRadius: 2.5, backgroundColor: GREEN },
-  row: { flexDirection: "row", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: LINE },
+  row: { flexDirection: "row", gap: 10, paddingVertical: 6, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: LINE },
+  tableHead: { flexDirection: "row", gap: 10, paddingVertical: 6, paddingHorizontal: 8, backgroundColor: "#f4f4f5", fontSize: 9, color: MUTED },
+  tableTotal: { flexDirection: "row", gap: 10, paddingVertical: 8, paddingHorizontal: 8, fontFamily: "Helvetica-Bold", fontSize: 11 },
   date: { width: 72 },
   description: { flex: 1 },
   categoryCol: { width: 110 },
@@ -51,7 +55,57 @@ function printable(text: string) {
   return text.normalize("NFC").replace(/[^\u0020-\u007e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]/g, "").trim();
 }
 
-export function ReportPdf({ account, currency, periodLabel, from, to, movements }: ReportData) {
+/** "mié 16 dic" */
+function formatDay(date: string) {
+  return new Intl.DateTimeFormat("es", { weekday: "short", day: "numeric", month: "short" })
+    .format(new Date(`${date}T00:00:00`))
+    .replace(",", "");
+}
+
+/** Day, description, category and amount of each movement, with the total at the end. */
+function MovementsTable({
+  title,
+  totalLabel,
+  total,
+  currency,
+  movements,
+  color = INK,
+}: {
+  title: string;
+  totalLabel: string;
+  total: number;
+  currency: string;
+  movements: ReportMovement[];
+  color?: string;
+}) {
+  if (movements.length === 0) return null;
+  return (
+    <View style={{ marginBottom: 18 }}>
+      <Text style={s.section} minPresenceAhead={60}>{title}</Text>
+      {/* fixed: the column names repeat when the table continues on another page */}
+      <View style={s.tableHead} fixed>
+        <Text style={s.date}>Día</Text>
+        <Text style={s.description}>Descripción</Text>
+        <Text style={s.categoryCol}>Categoría</Text>
+        <Text style={s.amount}>Monto</Text>
+      </View>
+      {movements.map((m) => (
+        <View key={m.id} style={s.row} wrap={false}>
+          <Text style={[s.muted, s.date]}>{formatDay(m.date)}</Text>
+          <Text style={s.description}>{printable(m.description) || "Sin descripción"}</Text>
+          <Text style={[s.muted, s.categoryCol]}>{printable(m.category)}</Text>
+          <Text style={[s.amount, { color }]}>{formatCurrency(m.amount, currency)}</Text>
+        </View>
+      ))}
+      <View style={s.tableTotal} wrap={false}>
+        <Text style={{ flex: 1 }}>{totalLabel}</Text>
+        <Text style={{ color }}>{formatCurrency(total, currency)}</Text>
+      </View>
+    </View>
+  );
+}
+
+export function ReportPdf({ account, currency, periodLabel, periodNoun, from, to, movements }: ReportData) {
   const sum = (type: ReportMovement["type"]) =>
     movements.reduce((total, m) => (m.type === type ? total + m.amount : total), 0);
   const income = sum("income");
@@ -111,19 +165,22 @@ export function ReportPdf({ account, currency, periodLabel, from, to, movements 
           </View>
         )}
 
-        <Text style={s.section} minPresenceAhead={40}>Movimientos ({movements.length})</Text>
         {movements.length === 0 && <Text style={s.muted}>No hay movimientos en estas fechas.</Text>}
-        {movements.map((m) => (
-          <View key={m.id} style={s.row} wrap={false}>
-            <Text style={[s.muted, s.date]}>{formatDate(m.date)}</Text>
-            <Text style={s.description}>{printable(m.description) || "Sin descripción"}</Text>
-            <Text style={[s.muted, s.categoryCol]}>{printable(m.category)}</Text>
-            <Text style={[s.amount, { color: m.type === "income" ? GREEN : INK }]}>
-              {m.type === "income" ? "+" : "-"}
-              {formatCurrency(m.amount, currency)}
-            </Text>
-          </View>
-        ))}
+        <MovementsTable
+          title="Gastos"
+          totalLabel={`Total gastado en ${periodNoun}`}
+          total={expenses}
+          currency={currency}
+          movements={movements.filter((m) => m.type === "expense")}
+        />
+        <MovementsTable
+          title="Ingresos"
+          totalLabel={`Total que entró en ${periodNoun}`}
+          total={income}
+          currency={currency}
+          movements={movements.filter((m) => m.type === "income")}
+          color={GREEN}
+        />
 
         <View style={s.footer} fixed>
           <Text>{printable(account)}</Text>
