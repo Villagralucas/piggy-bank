@@ -42,7 +42,7 @@ export default async function TransactionsPage() {
     transactionsList = (transactions ?? []) as Transaction[];
   }
 
-  // Only the movements of the account picked in the switcher, if any.
+  // Only the movements of the account picked in the switcher.
   const selected = await getSelectedAccount(accountsList);
   if (selected) transactionsList = transactionsList.filter((t) => t.account_id === selected.id);
 
@@ -83,7 +83,6 @@ export default async function TransactionsPage() {
         ) : (
           <TransactionsDataTable
             data={rows}
-            accounts={accountsList}
             categories={categoriesList}
             deleteTransaction={deleteTransaction}
             deleteTransactions={deleteTransactions}

@@ -5,7 +5,6 @@ import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
 import type { Account, Category, Transaction } from "@/lib/types";
 import { getSelectedAccount } from "@/lib/selected-account";
-import { getDollarRates, toPesos } from "@/lib/dollar";
 import { AccountSwitcher } from "@/components/accounts/account-switcher";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -46,18 +45,12 @@ export default async function ReportsPage() {
     transactionsList = (transactions ?? []) as Transaction[];
   }
 
-  // Only the account picked in the switcher (in its currency), or all of
-  // them added up in pesos, the same as the Resumen.
-  const [selected, rates] = await Promise.all([getSelectedAccount(accountsList), getDollarRates()]);
-  const currencyOf = new Map(accountsList.map((a) => [a.id, a.currency]));
+  // Only the account picked in the switcher, in its currency, the same as the Resumen.
+  const selected = await getSelectedAccount(accountsList);
   const currency = selected?.currency ?? "ARS";
-  transactionsList = selected
-    ? transactionsList
-        .filter((t) => t.account_id === selected.id)
-        .map((t) => ({ ...t, amount: Number(t.amount) }))
-    : transactionsList
-        .filter((t) => rates || currencyOf.get(t.account_id) !== "USD")
-        .map((t) => ({ ...t, amount: toPesos(Number(t.amount), currencyOf.get(t.account_id) ?? "ARS", rates) }));
+  transactionsList = transactionsList
+    .filter((t) => t.account_id === selected?.id)
+    .map((t) => ({ ...t, amount: Number(t.amount) }));
   const categoryMap = new Map(categoriesList.map((c) => [c.id, c]));
 
   const now = new Date();

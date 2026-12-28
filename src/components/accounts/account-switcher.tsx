@@ -7,8 +7,8 @@ import type { Account } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
- * Pills to look at one account at a time ("Todas" adds them all up). The choice
- * is kept in a cookie, so Resumen, Movimientos and Reportes all follow it.
+ * Pills to pick which account to look at, always one at a time. The choice is
+ * kept in a cookie, so Resumen, Movimientos, Metas and Reportes all follow it.
  */
 export function AccountSwitcher({
   accounts,
@@ -31,9 +31,9 @@ export function AccountSwitcher({
     if (el && list) list.scrollLeft = el.offsetLeft - 16;
   }, [current]);
 
-  if (accounts.length < 2 && !selectedId) return null;
+  if (accounts.length < 2) return null;
 
-  function choose(id: string | null) {
+  function choose(id: string) {
     if (id === current) return;
     startTransition(async () => {
       setCurrent(id);
@@ -44,8 +44,6 @@ export function AccountSwitcher({
       }
     });
   }
-
-  const options = [{ id: null, label: "Todas" }, ...accounts.map((a) => ({ id: a.id, label: a.name }))];
 
   return (
     <div
@@ -59,15 +57,15 @@ export function AccountSwitcher({
         className
       )}
     >
-      {options.map((o) => {
-        const active = o.id === current;
+      {accounts.map((a) => {
+        const active = a.id === current;
         return (
           <button
-            key={o.id ?? "all"}
+            key={a.id}
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => choose(o.id)}
+            onClick={() => choose(a.id)}
             className={cn(
               "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors",
               active
@@ -75,7 +73,7 @@ export function AccountSwitcher({
                 : "bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             )}
           >
-            {o.label}
+            {a.name}
           </button>
         );
       })}

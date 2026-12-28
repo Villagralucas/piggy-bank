@@ -39,8 +39,8 @@ const STEPS: Step[] = [
   },
   {
     target: "disponible",
-    title: "3. Lo que te queda en el mes",
-    body: "Este número es lo que tenés disponible para lo que resta del mes: lo que arrancaste, más lo que entró, menos lo que gastaste.",
+    title: "3. Lo que te queda",
+    body: "Este número es el saldo de la cuenta que estás mirando: con cuánto arrancó, más lo que entró, menos lo que gastaste. Si tenés varias, cambiás de cuenta con los botones de arriba.",
   },
   {
     target: "presupuesto",
@@ -60,7 +60,7 @@ const STEPS: Step[] = [
   {
     target: "nav-transactions",
     title: "7. Todos tus movimientos",
-    body: "Buscá y filtrá por mes, cuenta o categoría. Desde ahí también podés importar un CSV o el reporte de Mercado Pago, y exportar todo.",
+    body: "Buscá y filtrá por mes, tipo o categoría. Desde ahí también podés importar un CSV o el reporte de Mercado Pago, y exportar todo.",
   },
   {
     target: "nav-goals",

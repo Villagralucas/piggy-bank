@@ -119,15 +119,11 @@ export async function setCategoryBudgets(entries: { id: string; budget: number |
   revalidatePath("/dashboard", "layout");
 }
 
-/** Shows only this account's numbers across the app (null = all accounts). */
-export async function selectAccount(accountId: string | null) {
+/** Shows this account's numbers across the app. */
+export async function selectAccount(accountId: string) {
   const { cookies } = await import("next/headers");
   const { ACCOUNT_COOKIE } = await import("@/lib/selected-account");
   const store = await cookies();
-  if (accountId) {
-    store.set(ACCOUNT_COOKIE, accountId, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
-  } else {
-    store.delete(ACCOUNT_COOKIE);
-  }
+  store.set(ACCOUNT_COOKIE, accountId, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   revalidatePath("/dashboard", "layout");
 }

@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { Account, Category } from "@/lib/types"
+import type { Category } from "@/lib/types"
 import { cn, formatCurrency } from "@/lib/utils"
 
 import type { TransactionRow } from "./columns"
@@ -21,7 +21,6 @@ export type Period = "all" | "this-month" | "last-month" | "last-3" | "this-year
 export interface Filters {
   query: string
   type: "all" | "income" | "expense"
-  accountId: string
   categoryId: string
   period: Period
   from: string
@@ -31,7 +30,6 @@ export interface Filters {
 export const EMPTY_FILTERS: Filters = {
   query: "",
   type: "all",
-  accountId: "all",
   categoryId: "all",
   period: "all",
   from: "",
@@ -85,20 +83,19 @@ function normalize(s: string) {
     .replace(/[̀-ͯ]/g, "")
 }
 
-/** Rows that match every filter. The search looks at description, account, category and amount. */
+/** Rows that match every filter. The search looks at description, category and amount. */
 export function applyFilters(rows: TransactionRow[], f: Filters) {
   const [from, to] = periodRange(f)
   const words = normalize(f.query.trim()).split(/\s+/).filter(Boolean)
   return rows.filter((r) => {
     if (f.type !== "all" && r.type !== f.type) return false
-    if (f.accountId !== "all" && r.account_id !== f.accountId) return false
     if (f.categoryId === "none" ? r.category_id : f.categoryId !== "all" && r.category_id !== f.categoryId)
       return false
     if (from && r.occurred_at < from) return false
     if (to && r.occurred_at > to) return false
     if (words.length) {
       const haystack = normalize(
-        [r.description ?? "", r.accountName, r.mediumLabel, r.category?.name ?? "", String(r.amount)].join(" ")
+        [r.description ?? "", r.mediumLabel, r.category?.name ?? "", String(r.amount)].join(" ")
       )
       if (!words.every((w) => haystack.includes(w))) return false
     }
@@ -109,7 +106,6 @@ export function applyFilters(rows: TransactionRow[], f: Filters) {
 export function activeFilterCount(f: Filters) {
   return (
     Number(f.type !== "all") +
-    Number(f.accountId !== "all") +
     Number(f.categoryId !== "all") +
     Number(f.period !== "all")
   )
@@ -147,12 +143,10 @@ function FilterSelect({
 export function TransactionFilters({
   filters,
   onChange,
-  accounts,
   categories,
 }: {
   filters: Filters
   onChange: (next: Filters) => void
-  accounts: Account[]
   categories: Category[]
 }) {
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => onChange({ ...filters, [key]: value })
@@ -166,7 +160,7 @@ export function TransactionFilters({
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Buscar por descripción, cuenta, categoría o monto…"
+          placeholder="Buscar por descripción, categoría o monto…"
           value={filters.query}
           onChange={(e) => set("query", e.target.value)}
           className="pl-8"
@@ -184,12 +178,6 @@ export function TransactionFilters({
           onChange={(v) => onChange({ ...filters, type: v as Filters["type"], categoryId: "all" })}
           options={TYPES}
           active={filters.type !== "all"}
-        />
-        <FilterSelect
-          value={filters.accountId}
-          onChange={(v) => set("accountId", v)}
-          options={[{ value: "all", label: "Todas las cuentas" }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
-          active={filters.accountId !== "all"}
         />
         <FilterSelect
           value={filters.categoryId}

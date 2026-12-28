@@ -7,7 +7,7 @@ import { selectAccount } from "@/app/dashboard/actions";
 import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
 
-/** Picks this account in the switcher and goes to the Resumen to see only its numbers. */
+/** Picks this account in the switcher and goes to the Resumen to see its numbers. */
 export function ViewAccountButton({ id, active }: { id: string; active: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -35,7 +35,7 @@ export function ViewAccountButton({ id, active }: { id: string; active: boolean 
       }
     >
       <Eye className="size-3.5" />
-      Ver solo esta
+      Ver esta cuenta
     </Button>
   );
 }

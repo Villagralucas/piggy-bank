@@ -33,11 +33,9 @@ export default async function GoalsPage() {
   }
 
   // Each goal belongs to one account. The ones without an account yet are
-  // always listed apart, so they can be given one from any view.
+  // always listed apart, so they can be given one whichever account is open.
   const selected = await getSelectedAccount(accountsList);
-  const assigned = goalsList.filter((g) =>
-    selected ? g.account_id === selected.id : g.account_id
-  );
+  const assigned = selected ? goalsList.filter((g) => g.account_id === selected.id) : [];
   const unassigned = goalsList.filter((g) => !g.account_id);
   const accountOptions = accountsList.map(({ id, name, currency }) => ({ id, name, currency }));
 
