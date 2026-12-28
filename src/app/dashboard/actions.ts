@@ -5,39 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 
-const MISSING_ACCOUNT_BUDGETS =
-  "Falta agregar el presupuesto por cuenta en Supabase (corré el SQL 010).";
-
-async function updateAccountBudget(
-  accountId: string,
-  values: { monthly_budget: number | null } | { category_budgets: Record<string, number> }
-) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("accounts")
-    .update(values)
-    .eq("id", accountId)
-    .select("id");
-  if (error) {
-    throw new Error(
-      error.code === "42703" || error.code === "PGRST204" ? MISSING_ACCOUNT_BUDGETS : error.message
-    );
-  }
-  if (!data?.length) throw new Error("No encontramos esa cuenta");
-}
-
-/** Saves an account's monthly budget; null removes it. */
-export async function setMonthlyBudget(accountId: string, amount: number | null) {
-  if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
-    throw new Error("Ingresá un monto válido");
-  }
-
-  if (await isDemo()) demoStore.setAccountBudget(accountId, amount);
-  else await updateAccountBudget(accountId, { monthly_budget: amount });
-
-  revalidatePath("/dashboard");
-}
-
 /** Saves the amount the user starts `month` ("YYYY-MM") with; null removes it. */
 export async function setMonthStart(month: string, amount: number | null) {
   if (!/^\d{4}-\d{2}$/.test(month)) throw new Error("Mes inválido");
@@ -87,18 +54,6 @@ export async function setDollarKind(kind: "blue" | "oficial") {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
   });
-  revalidatePath("/dashboard", "layout");
-}
-
-/** Saves an account's limit per category; categories left out have none. */
-export async function setCategoryBudgets(accountId: string, budgets: Record<string, number>) {
-  for (const amount of Object.values(budgets)) {
-    if (!Number.isFinite(amount) || amount <= 0) throw new Error("Ingresá montos válidos");
-  }
-
-  if (await isDemo()) demoStore.setCategoryBudgets(accountId, budgets);
-  else await updateAccountBudget(accountId, { category_budgets: budgets });
-
   revalidatePath("/dashboard", "layout");
 }
 

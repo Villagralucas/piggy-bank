@@ -4,28 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
-import type { Account, Category, Medium, Transaction, TransactionType } from "@/lib/types";
-import { budgetAlertMessage, categoryBudgetStatus, withAccountBudgets } from "@/lib/budget-alerts";
-import { argentinaNow, monthKey } from "@/lib/recurring";
-
-/**
- * After saving an expense, a warning if its category is now at 80% or more
- * of its monthly budget in that account (only when this movement is the one that crossed it).
- */
-function crossedBudgetWarning(
-  category: Category | undefined,
-  account: Account | undefined,
-  monthTx: Transaction[],
-  amount: number
-) {
-  if (!category || !account) return null;
-  const [status] = categoryBudgetStatus(withAccountBudgets([category], account), monthTx);
-  if (!status) return null;
-  const before = (status.spent - amount) / status.budget;
-  const crossed80 = before < 0.8 && status.ratio >= 0.8;
-  const crossed100 = before < 1 && status.ratio >= 1;
-  return crossed80 || crossed100 ? budgetAlertMessage(status) : null;
-}
+import type { Medium, TransactionType } from "@/lib/types";
 
 function revalidateAll() {
   revalidatePath("/dashboard");
@@ -47,11 +26,6 @@ export async function createTransaction(formData: FormData) {
   if (!amount || amount <= 0) throw new Error("El monto debe ser mayor a 0");
   if (!occurred_at) throw new Error("Selecciona una fecha");
 
-  const now = argentinaNow();
-  const thisMonth = monthKey(now);
-  const nextMonth = monthKey(new Date(now.getFullYear(), now.getMonth() + 1, 1));
-  const checkBudget = type === "expense" && category_id && occurred_at.startsWith(thisMonth);
-
   if (await isDemo()) {
     demoStore.createTransaction({
       account_id,
@@ -63,11 +37,7 @@ export async function createTransaction(formData: FormData) {
       medium,
     });
     revalidateAll();
-    if (!checkBudget) return { warning: null };
-    const category = demoStore.getCategories().find((c) => c.id === category_id);
-    const monthTx = demoStore.getTransactions().filter((t) => t.account_id === account_id && t.occurred_at.startsWith(thisMonth));
-    const account = demoStore.getAccounts().find((a) => a.id === account_id);
-    return { warning: crossedBudgetWarning(category, account, monthTx, amount) };
+    return;
   }
 
   const supabase = await createClient();
@@ -87,28 +57,6 @@ export async function createTransaction(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidateAll();
-  if (!checkBudget) return { warning: null };
-
-  const [{ data: category }, { data: account }, { data: monthTx }] = await Promise.all([
-    supabase.from("categories").select("*").eq("id", category_id).maybeSingle(),
-    supabase.from("accounts").select("*").eq("id", account_id).maybeSingle(),
-    supabase
-      .from("transactions")
-      .select("*")
-      .eq("type", "expense")
-      .eq("category_id", category_id)
-      .eq("account_id", account_id)
-      .gte("occurred_at", `${thisMonth}-01`)
-      .lt("occurred_at", `${nextMonth}-01`),
-  ]);
-  return {
-    warning: crossedBudgetWarning(
-      (category ?? undefined) as Category | undefined,
-      (account ?? undefined) as Account | undefined,
-      (monthTx ?? []) as Transaction[],
-      amount
-    ),
-  };
 }
 
 export async function deleteTransaction(transactionId: string) {

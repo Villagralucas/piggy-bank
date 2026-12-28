@@ -14,10 +14,6 @@ export interface Account {
   created_at: string;
   /** When the account was put at $ 0: only movements loaded after this count for its balance. */
   reset_at?: string | null;
-  /** Monthly spending limit of this account, in its currency. */
-  monthly_budget?: number | null;
-  /** Monthly limit per expense category in this account, by category id. */
-  category_budgets?: Record<string, number> | null;
 }
 
 export interface Category {
@@ -27,8 +23,6 @@ export interface Category {
   kind: CategoryKind;
   color: string;
   created_at: string;
-  /** General limit from before budgets were per account. See withAccountBudgets(). */
-  monthly_budget?: number | null;
 }
 
 export interface Transaction {

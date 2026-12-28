@@ -43,28 +43,23 @@ const STEPS: Step[] = [
     body: "Este número es el saldo de la cuenta que estás mirando: con cuánto arrancó, más lo que entró, menos lo que gastaste. Si tenés varias, cambiás de cuenta con los botones de arriba.",
   },
   {
-    target: "presupuesto",
-    title: "4. Poné un presupuesto",
-    body: "Definí cuánto querés gastar por mes en cada cuenta y vas a ver cuánto te queda. Te avisamos cuando llegás al 80%.",
-  },
-  {
     target: "categorias",
-    title: "5. Límites por categoría",
-    body: "También podés ponerle un tope a cada categoría de la cuenta (super, salidas, transporte…) y ver en qué se te va la plata.",
+    title: "4. En qué se te va la plata",
+    body: "Acá ves cuánto gastaste este mes en cada categoría de la cuenta (super, salidas, transporte…), de mayor a menor.",
   },
   {
     target: "nav-recurring",
-    title: "6. Gastos fijos",
+    title: "5. Gastos fijos",
     body: "Alquiler, servicios, suscripciones: cargalos una vez en Fijos (en el celu, dentro de «Más») y se agregan solos todos los meses.",
   },
   {
     target: "nav-transactions",
-    title: "7. Todos tus movimientos",
+    title: "6. Todos tus movimientos",
     body: "Buscá y filtrá por mes, tipo o categoría. Desde ahí también podés importar un CSV o el reporte de Mercado Pago, y exportar todo.",
   },
   {
     target: "nav-goals",
-    title: "8. Metas de ahorro",
+    title: "7. Metas de ahorro",
     body: "Ponete un objetivo (las vacaciones, un fondo de emergencia) en una de tus cuentas y andá sumando aportes para ver cuánto te falta.",
   },
   {

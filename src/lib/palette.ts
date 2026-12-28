@@ -1,7 +1,7 @@
 /**
  * Category colors: instead of one random color per category, the app paints
  * categories as shades of its green accent, strongest for the biggest one.
- * Amber/red are reserved for budget warnings.
+ * Amber/red are reserved for errors and warnings.
  */
 export function categoryShade(rank: number, total: number) {
   if (total <= 1) return "var(--primary)";

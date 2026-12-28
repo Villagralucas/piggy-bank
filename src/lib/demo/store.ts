@@ -33,8 +33,8 @@ function categoryId(name: string) {
 // Fixed ids: pages and route handlers can each load their own copy of this file,
 // and links like the PDF report carry the account id from one to the other.
 const demoAccounts: Account[] = [
-  { id: "demo-cuenta-1", user_id: DEMO_USER_ID, name: "Cuenta corriente", type: "bank", currency: "ARS", initial_balance: 1200000, created_at: now, monthly_budget: 1500000, category_budgets: { [categoryId("Comida")]: 180000, [categoryId("Entretenimiento")]: 100000, [categoryId("Servicios")]: 150000 } },
-  { id: "demo-cuenta-2", user_id: DEMO_USER_ID, name: "Efectivo", type: "cash", currency: "ARS", initial_balance: 80000, created_at: now, monthly_budget: 400000, category_budgets: { [categoryId("Transporte")]: 70000 } },
+  { id: "demo-cuenta-1", user_id: DEMO_USER_ID, name: "Cuenta corriente", type: "bank", currency: "ARS", initial_balance: 1200000, created_at: now },
+  { id: "demo-cuenta-2", user_id: DEMO_USER_ID, name: "Efectivo", type: "cash", currency: "ARS", initial_balance: 80000, created_at: now },
   { id: "demo-cuenta-3", user_id: DEMO_USER_ID, name: "Ahorro en dólares", type: "savings", currency: "USD", initial_balance: 1200, created_at: now },
 ];
 
@@ -145,17 +145,6 @@ const demoRecurring: RecurringTransaction[] = [
 const demoMonthStarts: Record<string, number> = {};
 
 export const demoStore = {
-  getGeneralBudget(): number | null {
-    return null;
-  },
-  setAccountBudget(accountId: string, amount: number | null) {
-    const account = demoAccounts.find((a) => a.id === accountId);
-    if (account) account.monthly_budget = amount;
-  },
-  setCategoryBudgets(accountId: string, budgets: Record<string, number>) {
-    const account = demoAccounts.find((a) => a.id === accountId);
-    if (account) account.category_budgets = budgets;
-  },
   getMonthStarts(): Record<string, number> {
     return demoMonthStarts;
   },
