@@ -34,7 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-import type { Account, Category } from "@/lib/types"
+import type { Category } from "@/lib/types"
 
 import { useConfirm } from "@/components/confirm-dialog"
 
@@ -61,13 +61,11 @@ const PAGE_SIZES = [10, 20, 30, 50]
 
 export function TransactionsDataTable({
   data: allRows,
-  accounts,
   categories,
   deleteTransaction,
   deleteTransactions,
 }: {
   data: TransactionRow[]
-  accounts: Account[]
   categories: Category[]
   deleteTransaction: (id: string) => Promise<void>
   deleteTransactions: (ids: string[]) => Promise<void>
@@ -123,7 +121,7 @@ export function TransactionsDataTable({
     const n = selectedIds.length
     const ok = await confirm({
       title: `¿Eliminar ${n} movimiento${n === 1 ? "" : "s"}?`,
-      description: "Se descuentan de sus cuentas y no se puede deshacer.",
+      description: "Se descuentan de la cuenta y no se puede deshacer.",
       confirmLabel: `Eliminar ${n}`,
     })
     if (!ok) return
@@ -147,7 +145,6 @@ export function TransactionsDataTable({
           table.setPageIndex(0)
           table.setRowSelection({})
         }}
-        accounts={accounts}
         categories={categories}
       />
       <FilterSummary rows={data} />

@@ -4,8 +4,8 @@ import { fetchAllTransactions } from "@/lib/queries";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
-import { getMonthStarts, getMonthlyBudget } from "@/lib/settings";
-import { getDollarRates, toPesos } from "@/lib/dollar";
+import { getMonthlyBudget } from "@/lib/settings";
+import { getDollarRates } from "@/lib/dollar";
 import { ALERT_THRESHOLD, categoryBudgetStatus } from "@/lib/budget-alerts";
 import { CategoryBudgetsDialog } from "@/components/dashboard/category-budgets-dialog";
 import { categoryShade } from "@/lib/palette";
@@ -34,10 +34,6 @@ import {
 } from "lucide-react";
 
 const MONTH_SHORT = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-const MONTH_LONG = [
-  "enero", "febrero", "marzo", "abril", "mayo", "junio",
-  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-];
 
 function monthKeyOf(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -84,56 +80,35 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const thisKey = monthKeyOf(now);
   const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevKey = monthKeyOf(prevDate);
-  const [budget, rates, monthStarts, selected] = await Promise.all([
+  const [budget, rates, selected] = await Promise.all([
     getMonthlyBudget(),
     getDollarRates(),
-    getMonthStarts([thisKey]),
     getSelectedAccount(accountsList),
   ]);
 
-  const currencyOf = new Map(accountsList.map((a) => [a.id, a.currency]));
-  // With an account picked in the switcher, every number here is only that
-  // account's, in its own currency. With "Todas", everything is added up in
-  // pesos: movements of USD accounts are converted at the chosen dollar (or
-  // left out if there's no quote today).
-  const allTransactions = selected
-    ? transactionsList.filter((t) => t.account_id === selected.id)
-    : transactionsList;
+  // Every number here is only the picked account's, in its own currency.
+  // Accounts are never added up.
   const displayCurrency = selected?.currency ?? "ARS";
   const money = (n: number) => formatCurrency(n, displayCurrency);
-  transactionsList = selected
-    ? allTransactions.map((t) => ({ ...t, amount: Number(t.amount) }))
-    : allTransactions
-        .filter((t) => rates || currencyOf.get(t.account_id) !== "USD")
-        .map((t) => ({ ...t, amount: toPesos(Number(t.amount), currencyOf.get(t.account_id) ?? "ARS", rates) }));
+  transactionsList = transactionsList
+    .filter((t) => t.account_id === selected?.id)
+    .map((t) => ({ ...t, amount: Number(t.amount) }));
 
   const thisMonth = transactionsList.filter((t) => t.occurred_at.startsWith(thisKey));
   const prevMonth = transactionsList.filter((t) => t.occurred_at.startsWith(prevKey));
 
   const monthIncome = sumBy(thisMonth, "income");
   const monthExpense = sumBy(thisMonth, "expense");
-  const monthBalance = monthIncome - monthExpense;
-  // Each month starts from zero: what the user loaded for the month, plus
-  // this month's income, minus this month's spending.
-  // For a single account, what's left is simply its balance (initial balance
-  // plus all its income minus all its spending): a new account starts at its
-  // initial balance, 0 by default.
-  const monthStart = selected ? null : (monthStarts[thisKey] ?? null);
-  const monthAvailable = selected ? accountBalance(selected, transactionsList) : (monthStart ?? 0) + monthBalance;
+  // What's left is the account's balance: initial balance plus all its income
+  // minus all its spending. A new account starts at 0 by default.
+  const available = selected ? accountBalance(selected, transactionsList) : 0;
   const incomeChange = percentChange(monthIncome, sumBy(prevMonth, "income"));
   const expenseChange = percentChange(monthExpense, sumBy(prevMonth, "expense"));
 
-  // Savings follow the account too: only its goals, or all of them in pesos.
-  const goalsInView = selected
-    ? goalsList.filter((g) => g.account_id === selected.id)
-    : goalsList.filter((g) => rates || g.currency !== "USD");
-  const sumGoals = (key: "current_amount" | "target_amount") =>
-    goalsInView.reduce(
-      (s, g) => s + (selected ? Number(g[key]) : toPesos(Number(g[key]), g.currency ?? "ARS", rates)),
-      0
-    );
-  const totalSaved = sumGoals("current_amount");
-  const totalGoalTarget = sumGoals("target_amount");
+  // Savings follow the account too: only its goals.
+  const goalsInView = goalsList.filter((g) => selected && g.account_id === selected.id);
+  const totalSaved = goalsInView.reduce((s, g) => s + Number(g.current_amount), 0);
+  const totalGoalTarget = goalsInView.reduce((s, g) => s + Number(g.target_amount), 0);
   const goalsWithoutAccount = goalsList.filter((g) => !g.account_id).length;
 
   const budgetLeft = budget !== null ? budget - monthExpense : null;
@@ -183,7 +158,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     });
   }
 
-  const recentTransactions = [...allTransactions]
+  const recentTransactions = [...transactionsList]
     .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))
     .slice(0, 6);
 
@@ -231,31 +206,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <StatCarousel>
         <StatCard
           icon={Scale}
-          label={selected ? `Te queda en ${selected.name}` : `Te queda en ${MONTH_LONG[now.getMonth()]}`}
+          label={selected ? `Te queda en ${selected.name}` : "Te queda"}
           dataTour="disponible"
-          value={money(monthAvailable)}
-          valueClassName={monthAvailable >= 0 ? "text-success" : "text-destructive"}
+          value={money(available)}
+          valueClassName={available >= 0 ? "text-success" : "text-destructive"}
           footer={
-            <span className={monthAvailable >= 0 ? "text-success" : "text-destructive"}>
-              {selected
-                ? monthAvailable >= 0
-                  ? "Saldo de la cuenta"
-                  : "La cuenta está en rojo"
-                : monthAvailable >= 0
-                  ? "Cerrás en verde"
-                  : "Vas en rojo este mes"}
+            <span className={available >= 0 ? "text-success" : "text-destructive"}>
+              {available >= 0 ? "Saldo de la cuenta" : "La cuenta está en rojo"}
             </span>
           }
           note={
-            selected
-              ? selected.reset_at
+            !selected
+              ? "Creá una cuenta para empezar"
+              : selected.reset_at
                 ? `Desde que la pusiste en $ 0 el ${formatDate(selected.reset_at.slice(0, 10))}: ingresos menos gastos`
                 : Number(selected.initial_balance) > 0
-                ? `Arrancó con ${money(Number(selected.initial_balance))}, más ingresos, menos gastos`
-                : "Arrancó en 0: ingresos menos gastos de esta cuenta"
-              : monthStart
-              ? `Arrancaste con ${money(monthStart)}, más ingresos, menos gastos`
-              : "Ingresos menos gastos del mes"
+                  ? `Arrancó con ${money(Number(selected.initial_balance))}, más ingresos, menos gastos`
+                  : "Arrancó en 0: ingresos menos gastos de esta cuenta"
           }
         />
         <StatCard
@@ -316,9 +283,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 ? `Tenés ${plural(goalsWithoutAccount, "meta", "metas")} sin cuenta: elegile una en Metas`
                 : selected
                   ? "Esta cuenta no tiene metas de ahorro"
-                  : goalsList.length > 0
-                    ? "Sin cotización para sumar tus metas en dólares"
-                    : "Todavía no tenés metas de ahorro"
+                  : "Todavía no tenés metas de ahorro"
           }
         />
       </StatCarousel>
@@ -432,7 +397,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                       )}
                     >
                       {t.type === "income" ? "+" : "-"}
-                      {formatCurrency(Number(t.amount), currencyOf.get(t.account_id))}
+                      {money(Number(t.amount))}
                     </p>
                   </div>
                 );
