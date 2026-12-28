@@ -42,7 +42,7 @@ const s = StyleSheet.create({
   bar: { height: 5, borderRadius: 2.5, backgroundColor: GREEN },
   row: { flexDirection: "row", gap: 10, paddingVertical: 6, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: LINE },
   tableHead: { flexDirection: "row", gap: 10, paddingVertical: 6, paddingHorizontal: 8, backgroundColor: "#f4f4f5", fontSize: 9, color: MUTED },
-  tableTotal: { flexDirection: "row", gap: 10, paddingVertical: 8, paddingHorizontal: 8, fontFamily: "Helvetica-Bold", fontSize: 11 },
+  tableTotal: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 6, backgroundColor: "#e7f6f0", fontFamily: "Helvetica-Bold", fontSize: 12 },
   date: { width: 72 },
   description: { flex: 1 },
   categoryCol: { width: 110 },
@@ -95,7 +95,7 @@ function ExpensesTable({
       ))}
       <View style={s.tableTotal} wrap={false}>
         <Text style={{ flex: 1 }}>{totalLabel}</Text>
-        <Text>{formatCurrency(total, currency)}</Text>
+        <Text style={{ fontSize: 15 }}>{formatCurrency(total, currency)}</Text>
       </View>
     </View>
   );
