@@ -65,7 +65,7 @@ const STEPS: Step[] = [
   {
     target: "nav-goals",
     title: "8. Metas de ahorro",
-    body: "Ponete un objetivo (las vacaciones, un fondo de emergencia) y andá sumando aportes para ver cuánto te falta.",
+    body: "Ponete un objetivo (las vacaciones, un fondo de emergencia) en una de tus cuentas y andá sumando aportes para ver cuánto te falta.",
   },
   {
     target: "user-menu",

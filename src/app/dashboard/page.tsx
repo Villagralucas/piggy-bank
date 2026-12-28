@@ -13,6 +13,7 @@ import { DollarQuotes } from "@/components/dollar/dollar-quotes";
 import { WelcomeBanner } from "@/components/dashboard/welcome-banner";
 import { AccountSwitcher } from "@/components/accounts/account-switcher";
 import { getSelectedAccount } from "@/lib/selected-account";
+import { plural } from "@/lib/trash";
 import { accountBalance } from "@/lib/balances";
 import type { Account, Category, SavingsGoal, Transaction } from "@/lib/types";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
@@ -122,8 +123,18 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const incomeChange = percentChange(monthIncome, sumBy(prevMonth, "income"));
   const expenseChange = percentChange(monthExpense, sumBy(prevMonth, "expense"));
 
-  const totalSaved = goalsList.reduce((s, g) => s + Number(g.current_amount), 0);
-  const totalGoalTarget = goalsList.reduce((s, g) => s + Number(g.target_amount), 0);
+  // Savings follow the account too: only its goals, or all of them in pesos.
+  const goalsInView = selected
+    ? goalsList.filter((g) => g.account_id === selected.id)
+    : goalsList.filter((g) => rates || g.currency !== "USD");
+  const sumGoals = (key: "current_amount" | "target_amount") =>
+    goalsInView.reduce(
+      (s, g) => s + (selected ? Number(g[key]) : toPesos(Number(g[key]), g.currency ?? "ARS", rates)),
+      0
+    );
+  const totalSaved = sumGoals("current_amount");
+  const totalGoalTarget = sumGoals("target_amount");
+  const goalsWithoutAccount = goalsList.filter((g) => !g.account_id).length;
 
   const budgetLeft = budget !== null ? budget - monthExpense : null;
   const budgetUsed = budget ? Math.min(100, Math.round((monthExpense / budget) * 100)) : 0;
@@ -291,17 +302,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </StatCard>
         <StatCard
           icon={PiggyBank}
-          label="Ahorro guardado"
-          value={formatCurrency(totalSaved)}
+          label={selected ? `Ahorro en ${selected.name}` : "Ahorro guardado"}
+          value={money(totalSaved)}
           footer={
             <Link href="/dashboard/goals" className="inline-flex items-center gap-1 hover:underline">
               Mis metas <ArrowRight className="size-3.5" />
             </Link>
           }
           note={
-            goalsList.length === 0
-              ? "Todavía no tenés metas de ahorro"
-              : `De ${formatCurrency(totalGoalTarget)} en ${goalsList.length} ${goalsList.length === 1 ? "meta" : "metas"}`
+            goalsInView.length > 0
+              ? `De ${money(totalGoalTarget)} en ${plural(goalsInView.length, "meta", "metas")}`
+              : selected && goalsWithoutAccount > 0
+                ? `Tenés ${plural(goalsWithoutAccount, "meta", "metas")} sin cuenta: elegile una en Metas`
+                : selected
+                  ? "Esta cuenta no tiene metas de ahorro"
+                  : goalsList.length > 0
+                    ? "Sin cotización para sumar tus metas en dólares"
+                    : "Todavía no tenés metas de ahorro"
           }
         />
       </StatCarousel>

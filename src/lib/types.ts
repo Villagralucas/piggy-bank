@@ -49,6 +49,10 @@ export interface SavingsGoal {
   target_amount: number;
   current_amount: number;
   target_date: string | null;
+  /** Account the goal belongs to. Null on goals nobody assigned yet (or whose account was deleted). */
+  account_id?: string | null;
+  /** Missing until supabase/009 is run: pesos. */
+  currency?: string;
   created_at: string;
 }
 
