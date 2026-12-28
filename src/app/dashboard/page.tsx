@@ -4,9 +4,9 @@ import { fetchAllTransactions } from "@/lib/queries";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 import { syncRecurring } from "@/lib/recurring";
-import { getMonthlyBudget } from "@/lib/settings";
+import { getGeneralBudget } from "@/lib/settings";
 import { getDollarRates } from "@/lib/dollar";
-import { ALERT_THRESHOLD, categoryBudgetStatus } from "@/lib/budget-alerts";
+import { ALERT_THRESHOLD, categoryBudgetStatus, withAccountBudgets } from "@/lib/budget-alerts";
 import { CategoryBudgetsDialog } from "@/components/dashboard/category-budgets-dialog";
 import { categoryShade } from "@/lib/palette";
 import { DollarQuotes } from "@/components/dollar/dollar-quotes";
@@ -80,8 +80,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const thisKey = monthKeyOf(now);
   const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const prevKey = monthKeyOf(prevDate);
-  const [budget, rates, selected] = await Promise.all([
-    getMonthlyBudget(),
+  const [generalBudget, rates, selected] = await Promise.all([
+    getGeneralBudget(),
     getDollarRates(),
     getSelectedAccount(accountsList),
   ]);
@@ -111,6 +111,17 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const totalGoalTarget = goalsInView.reduce((s, g) => s + Number(g.target_amount), 0);
   const goalsWithoutAccount = goalsList.filter((g) => !g.account_id).length;
 
+  // Each account has its own budgets. The general ones from before (in pesos)
+  // no longer apply: they are only offered while the account has none.
+  const budget = selected?.monthly_budget != null ? Number(selected.monthly_budget) : null;
+  const suggestedBudget = budget === null && displayCurrency === "ARS" ? generalBudget : null;
+  const suggestedCategoryBudgets: Record<string, number> =
+    selected && !selected.category_budgets && displayCurrency === "ARS"
+      ? Object.fromEntries(
+          categoriesList.filter((c) => Number(c.monthly_budget) > 0).map((c) => [c.id, Number(c.monthly_budget)])
+        )
+      : {};
+  categoriesList = withAccountBudgets(categoriesList, selected);
   const budgetLeft = budget !== null ? budget - monthExpense : null;
   const budgetUsed = budget ? Math.min(100, Math.round((monthExpense / budget) * 100)) : 0;
 
@@ -237,7 +248,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           label="Gastos"
           dataTour="presupuesto"
           value={money(monthExpense)}
-          action={<BudgetDialog budget={budget} />}
+          action={
+            selected && (
+              <BudgetDialog key={selected.id} account={selected} budget={budget} suggested={suggestedBudget} />
+            )
+          }
           footer={
             budget === null ? (
               <Change value={expenseChange} goodWhenUp={false} />
@@ -249,7 +264,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           }
           note={
             budget === null
-              ? "Definí un presupuesto para controlarlo"
+              ? suggestedBudget !== null
+                ? `Tu presupuesto general era de ${money(suggestedBudget)}: definí el de esta cuenta`
+                : "Definí un presupuesto para controlarlo"
               : budgetLeft! >= 0
                 ? `Te quedan ${money(budgetLeft!)} de ${money(budget)}`
                 : `Gastaste ${money(-budgetLeft!)} de más`
@@ -299,7 +316,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
               <p className="finance-label">Gastos por categoría</p>
-              <CategoryBudgetsDialog categories={categoriesList} spentById={spentById} />
+              {selected && (
+                <CategoryBudgetsDialog
+                  key={selected.id}
+                  account={selected}
+                  suggested={suggestedCategoryBudgets}
+                  categories={categoriesList}
+                  spentById={spentById}
+                />
+              )}
             </div>
             <CardTitle className="font-heading text-xl xl:text-lg">
               En qué se te fue la plata este mes

@@ -14,14 +14,19 @@ import {
 } from "@/components/ui/dialog";
 import { MoneyInput } from "@/components/money-input";
 import { setCategoryBudgets } from "@/app/dashboard/actions";
-import type { Category } from "@/lib/types";
+import type { Account, Category } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { errorMessage } from "@/lib/action-error";
 
 export function CategoryBudgetsDialog({
+  account,
+  suggested,
   categories,
   spentById,
 }: {
+  account: Pick<Account, "id" | "name" | "currency">;
+  /** Old general limits by category id, filled in while this account has none of its own. */
+  suggested: Record<string, number>;
   categories: Category[];
   spentById: Record<string, number>;
 }) {
@@ -30,13 +35,18 @@ export function CategoryBudgetsDialog({
   const [values, setValues] = useState<Record<string, number>>({});
   const [pending, startTransition] = useTransition();
 
+  const initial = (c: Category) =>
+    c.monthly_budget ? Number(c.monthly_budget) : suggested[c.id];
+
   function save() {
-    const entries = expenseCategories
-      .filter((c) => c.id in values)
-      .map((c) => ({ id: c.id, budget: values[c.id] > 0 ? values[c.id] : null }));
+    const budgets = Object.fromEntries(
+      expenseCategories
+        .map((c) => [c.id, values[c.id] ?? initial(c) ?? 0] as const)
+        .filter(([, amount]) => amount > 0)
+    );
     startTransition(async () => {
       try {
-        await setCategoryBudgets(entries);
+        await setCategoryBudgets(account.id, budgets);
         toast.success("Presupuestos guardados");
         setOpen(false);
         setValues({});
@@ -63,10 +73,12 @@ export function CategoryBudgetsDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Presupuesto por categoría</DialogTitle>
+            <DialogTitle>Presupuesto por categoría de {account.name}</DialogTitle>
             <DialogDescription>
               Poné un tope mensual a las categorías que quieras controlar. Te avisamos cuando
               llegues al 80%. Dejalo vacío para no tener tope.
+              {Object.keys(suggested).length > 0 &&
+                " Ya están escritos los topes generales que tenías antes: guardalos si son los de esta cuenta."}
             </DialogDescription>
           </DialogHeader>
           <div className="flex max-h-[55vh] flex-col gap-3 overflow-y-auto py-4">
@@ -77,11 +89,12 @@ export function CategoryBudgetsDialog({
                     <span className="truncate">{c.name}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Este mes: {formatCurrency(spentById[c.id] ?? 0)}
+                    Este mes: {formatCurrency(spentById[c.id] ?? 0, account.currency)}
                   </p>
                 </div>
                 <MoneyInput
-                  defaultValue={c.monthly_budget ? Number(c.monthly_budget) : undefined}
+                  currency={account.currency}
+                  defaultValue={initial(c)}
                   placeholder="Sin tope"
                   onValueChange={(v) => setValues((prev) => ({ ...prev, [c.id]: v }))}
                 />

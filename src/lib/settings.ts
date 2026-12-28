@@ -2,9 +2,12 @@ import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 
-/** Monthly spending budget for the current user, or null if not set (or the table doesn't exist yet). */
-export async function getMonthlyBudget(): Promise<number | null> {
-  if (await isDemo()) return demoStore.getMonthlyBudget();
+/**
+ * The general budget from before each account had its own, or null. It no longer
+ * applies to anything: it's only offered when defining an account's budget.
+ */
+export async function getGeneralBudget(): Promise<number | null> {
+  if (await isDemo()) return demoStore.getGeneralBudget();
 
   const supabase = await createClient();
   const { data, error } = await supabase

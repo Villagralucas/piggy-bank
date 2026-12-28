@@ -31,16 +31,19 @@ import { Plus } from "lucide-react";
 export function RecurringDialog({
   accounts,
   categories,
+  defaultAccountId,
   disabled = false,
 }: {
   accounts: Account[];
   categories: Category[];
+  /** The account picked in the account switcher. */
+  defaultAccountId: string | null;
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [type, setType] = useState<TransactionType>("expense");
-  const [accountId, setAccountId] = useState<string | null>(accounts[0]?.id ?? null);
+  const [accountId, setAccountId] = useState<string | null>(defaultAccountId);
   const [day, setDay] = useState(1);
   const currency = accounts.find((a) => a.id === accountId)?.currency ?? "ARS";
   const today = new Date().getDate();

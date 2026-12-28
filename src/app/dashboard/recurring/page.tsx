@@ -5,6 +5,8 @@ import { argentinaNow, dueDate, monthKey, syncRecurring } from "@/lib/recurring"
 import type { Account, Category, RecurringTransaction } from "@/lib/types";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AccountSwitcher } from "@/components/accounts/account-switcher";
+import { getSelectedAccount } from "@/lib/selected-account";
 import { RecurringDialog } from "@/components/recurring/recurring-dialog";
 import { RecurringActions } from "@/components/recurring/recurring-actions";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
@@ -47,7 +49,11 @@ export default async function RecurringPage() {
     if (loadFailed) console.error("recurring_transactions:", error);
   }
 
-  const accountMap = new Map(accountsList.map((a) => [a.id, a]));
+  // Only the account picked in the switcher, in its currency.
+  const selected = await getSelectedAccount(accountsList);
+  const currency = selected?.currency ?? "ARS";
+  rules = rules.filter((r) => r.account_id === selected?.id);
+
   const categoryMap = new Map(categoriesList.map((c) => [c.id, c]));
   const sorted = [...rules].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.day_of_month - b.day_of_month
@@ -58,13 +64,14 @@ export default async function RecurringPage() {
   const today = argentinaNow();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 lg:gap-5">
+      <AccountSwitcher accounts={accountsList} selectedId={selected?.id ?? null} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="finance-card">
           <CardContent>
             <p className="finance-label">Gastos fijos por mes</p>
             <p className="mt-2 font-heading text-2xl font-semibold tracking-tight tabular-nums">
-              {formatCurrency(fixedExpense)}
+              {formatCurrency(fixedExpense, currency)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {fixedIncome > 0
@@ -77,10 +84,10 @@ export default async function RecurringPage() {
           <CardContent>
             <p className="finance-label">Ingresos fijos por mes</p>
             <p className="mt-2 font-heading text-2xl font-semibold tracking-tight tabular-nums text-success">
-              {formatCurrency(fixedIncome)}
+              {formatCurrency(fixedIncome, currency)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Te quedan {formatCurrency(fixedIncome - fixedExpense)} después de los fijos
+              Te quedan {formatCurrency(fixedIncome - fixedExpense, currency)} después de los fijos
             </p>
           </CardContent>
         </Card>
@@ -94,7 +101,7 @@ export default async function RecurringPage() {
               Se cargan solos en Movimientos el día que elegiste de cada mes.
             </p>
           </div>
-          <RecurringDialog accounts={accountsList} categories={categoriesList} disabled={missingTable || loadFailed} />
+          <RecurringDialog key={selected?.id} defaultAccountId={selected?.id ?? null} accounts={accountsList} categories={categoriesList} disabled={missingTable || loadFailed} />
         </CardHeader>
         <CardContent>
           {missingTable ? (
@@ -113,14 +120,13 @@ export default async function RecurringPage() {
             </p>
           ) : sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Todavía no cargaste gastos fijos. Sumá el alquiler, la luz, el gimnasio o el sueldo
+              Todavía no cargaste gastos fijos en {selected?.name}. Sumá el alquiler, la luz, el gimnasio o el sueldo
               y no los vuelvas a anotar a mano.
             </p>
           ) : (
             <div className="flex flex-col divide-y rounded-xl border px-4">
               {sorted.map((rule) => {
                 const c = rule.category_id ? categoryMap.get(rule.category_id) : undefined;
-                const account = accountMap.get(rule.account_id);
                 return (
                   <div
                     key={rule.id}
@@ -139,7 +145,6 @@ export default async function RecurringPage() {
                         <p className="truncate text-sm font-medium">{rule.description}</p>
                         <p className="text-xs text-muted-foreground">
                           Día {rule.day_of_month}
-                          {account ? ` · ${account.name}` : ""}
                           {c ? ` · ${c.name}` : ""}
                           {" · "}
                           {rule.active ? `Próximo: ${formatDate(nextDate(rule, today))}` : "Pausado"}
@@ -154,7 +159,7 @@ export default async function RecurringPage() {
                         )}
                       >
                         {rule.type === "income" ? "+" : "-"}
-                        {formatCurrency(Number(rule.amount), account?.currency)}
+                        {formatCurrency(Number(rule.amount), currency)}
                       </p>
                       <RecurringActions id={rule.id} active={rule.active} />
                     </div>

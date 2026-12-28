@@ -1,4 +1,4 @@
-import type { Category, Transaction } from "@/lib/types";
+import type { Account, Category, Transaction } from "@/lib/types";
 
 export const ALERT_THRESHOLD = 0.8;
 
@@ -10,6 +10,11 @@ export interface BudgetStatus {
   budget: number;
   /** spent / budget, e.g. 0.85 */
   ratio: number;
+}
+
+/** The categories with the limits they have in this account. */
+export function withAccountBudgets(categories: Category[], account: Account | null | undefined): Category[] {
+  return categories.map((c) => ({ ...c, monthly_budget: account?.category_budgets?.[c.id] ?? null }));
 }
 
 /** Spending vs. budget for every expense category that has one, this month's movements given. */
