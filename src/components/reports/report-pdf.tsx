@@ -62,26 +62,22 @@ function formatDay(date: string) {
     .replace(",", "");
 }
 
-/** Day, description, category and amount of each movement, with the total at the end. */
-function MovementsTable({
-  title,
+/** Day, description, category and amount of each expense, with the total at the end. */
+function ExpensesTable({
   totalLabel,
   total,
   currency,
   movements,
-  color = INK,
 }: {
-  title: string;
   totalLabel: string;
   total: number;
   currency: string;
   movements: ReportMovement[];
-  color?: string;
 }) {
   if (movements.length === 0) return null;
   return (
     <View style={{ marginBottom: 18 }}>
-      <Text style={s.section} minPresenceAhead={60}>{title}</Text>
+      <Text style={s.section} minPresenceAhead={60}>Gastos</Text>
       {/* fixed: the column names repeat when the table continues on another page */}
       <View style={s.tableHead} fixed>
         <Text style={s.date}>Día</Text>
@@ -94,12 +90,12 @@ function MovementsTable({
           <Text style={[s.muted, s.date]}>{formatDay(m.date)}</Text>
           <Text style={s.description}>{printable(m.description) || "Sin descripción"}</Text>
           <Text style={[s.muted, s.categoryCol]}>{printable(m.category)}</Text>
-          <Text style={[s.amount, { color }]}>{formatCurrency(m.amount, currency)}</Text>
+          <Text style={s.amount}>{formatCurrency(m.amount, currency)}</Text>
         </View>
       ))}
       <View style={s.tableTotal} wrap={false}>
         <Text style={{ flex: 1 }}>{totalLabel}</Text>
-        <Text style={{ color }}>{formatCurrency(total, currency)}</Text>
+        <Text>{formatCurrency(total, currency)}</Text>
       </View>
     </View>
   );
@@ -145,15 +141,7 @@ export function ReportPdf({ account, currency, periodLabel, periodNoun, from, to
           ))}
         </View>
 
-        {movements.length === 0 && <Text style={s.muted}>No hay movimientos en estas fechas.</Text>}
-        <MovementsTable
-          title="Ingresos"
-          totalLabel={`Total que entró en ${periodNoun}`}
-          total={income}
-          currency={currency}
-          movements={movements.filter((m) => m.type === "income")}
-          color={GREEN}
-        />
+        {expenses === 0 && <Text style={s.muted}>No hay gastos en estas fechas.</Text>}
 
         {categories.length > 0 && (
           <View style={{ marginBottom: 18 }}>
@@ -175,8 +163,7 @@ export function ReportPdf({ account, currency, periodLabel, periodNoun, from, to
           </View>
         )}
 
-        <MovementsTable
-          title="Gastos"
+        <ExpensesTable
           totalLabel={`Total gastado en ${periodNoun}`}
           total={expenses}
           currency={currency}
