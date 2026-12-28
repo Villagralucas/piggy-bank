@@ -14,8 +14,8 @@ export interface ReportData {
   account: string;
   currency: string;
   periodLabel: string;
-  /** How the totals name the period: "la semana" or "el mes". */
-  periodNoun: string;
+  /** How the total names the period: "de la semana" or "del mes". */
+  ofPeriod: string;
   from: string;
   to: string;
   movements: ReportMovement[];
@@ -43,6 +43,7 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", gap: 10, paddingVertical: 6, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: LINE },
   tableHead: { flexDirection: "row", gap: 10, paddingVertical: 6, paddingHorizontal: 8, backgroundColor: "#f4f4f5", fontSize: 9, color: MUTED },
   tableTotal: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 6, backgroundColor: "#e7f6f0", fontFamily: "Helvetica-Bold", fontSize: 12 },
+  totalNote: { marginTop: 4, fontFamily: "Helvetica", fontSize: 9, color: "#52525b" },
   date: { width: 72 },
   description: { flex: 1 },
   categoryCol: { width: 110 },
@@ -64,11 +65,15 @@ function formatDay(date: string) {
 
 /** Day, description, category and amount of each expense, with the total at the end. */
 function ExpensesTable({
+  from,
+  to,
   totalLabel,
   total,
   currency,
   movements,
 }: {
+  from: string;
+  to: string;
   totalLabel: string;
   total: number;
   currency: string;
@@ -77,7 +82,7 @@ function ExpensesTable({
   if (movements.length === 0) return null;
   return (
     <View style={{ marginBottom: 18 }}>
-      <Text style={s.section} minPresenceAhead={60}>Gastos</Text>
+      <Text style={s.section} minPresenceAhead={60}>Detalle de gastos</Text>
       {/* fixed: the column names repeat when the table continues on another page */}
       <View style={s.tableHead} fixed>
         <Text style={s.date}>Día</Text>
@@ -94,14 +99,19 @@ function ExpensesTable({
         </View>
       ))}
       <View style={s.tableTotal} wrap={false}>
-        <Text style={{ flex: 1 }}>{totalLabel}</Text>
+        <View style={{ flex: 1 }}>
+          <Text>{totalLabel}</Text>
+          <Text style={s.totalNote}>
+            Suma de {movements.length === 1 ? "1 gasto" : `${movements.length} gastos`}, del {formatDate(from)} al {formatDate(to)}
+          </Text>
+        </View>
         <Text style={{ fontSize: 15 }}>{formatCurrency(total, currency)}</Text>
       </View>
     </View>
   );
 }
 
-export function ReportPdf({ account, currency, periodLabel, periodNoun, from, to, movements }: ReportData) {
+export function ReportPdf({ account, currency, periodLabel, ofPeriod, from, to, movements }: ReportData) {
   const sum = (type: ReportMovement["type"]) =>
     movements.reduce((total, m) => (m.type === type ? total + m.amount : total), 0);
   const income = sum("income");
@@ -164,7 +174,9 @@ export function ReportPdf({ account, currency, periodLabel, periodNoun, from, to
         )}
 
         <ExpensesTable
-          totalLabel={`Total gastado en ${periodNoun}`}
+          from={from}
+          to={to}
+          totalLabel={`Total de gastos ${ofPeriod}`}
           total={expenses}
           currency={currency}
           movements={movements.filter((m) => m.type === "expense")}

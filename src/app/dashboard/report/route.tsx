@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
       account={account.name}
       currency={account.currency}
       periodLabel={PERIOD_LABELS[period]}
-      periodNoun={period === "mes" ? "el mes" : "la semana"}
+      ofPeriod={period === "mes" ? "del mes" : "de la semana"}
       from={from}
       to={to}
       movements={transactions.map((t) => ({
