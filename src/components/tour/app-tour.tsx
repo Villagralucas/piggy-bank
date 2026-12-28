@@ -45,12 +45,12 @@ const STEPS: Step[] = [
   {
     target: "presupuesto",
     title: "4. Poné un presupuesto",
-    body: "Definí cuánto querés gastar por mes y vas a ver cuánto te queda. Te avisamos cuando llegás al 80%.",
+    body: "Definí cuánto querés gastar por mes en cada cuenta y vas a ver cuánto te queda. Te avisamos cuando llegás al 80%.",
   },
   {
     target: "categorias",
     title: "5. Límites por categoría",
-    body: "También podés ponerle un tope a cada categoría (super, salidas, transporte…) y ver en qué se te va la plata.",
+    body: "También podés ponerle un tope a cada categoría de la cuenta (super, salidas, transporte…) y ver en qué se te va la plata.",
   },
   {
     target: "nav-recurring",

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Pills to pick which account to look at, always one at a time. The choice is
- * kept in a cookie, so Resumen, Movimientos, Metas and Reportes all follow it.
+ * kept in a cookie, so Resumen, Movimientos, Fijos, Metas and Reportes all follow it.
  */
 export function AccountSwitcher({
   accounts,

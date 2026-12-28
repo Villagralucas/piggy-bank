@@ -5,36 +5,35 @@ import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/demo-mode";
 import { demoStore } from "@/lib/demo/store";
 
-export async function setMonthlyBudget(amount: number | null) {
+const MISSING_ACCOUNT_BUDGETS =
+  "Falta agregar el presupuesto por cuenta en Supabase (corré el SQL 010).";
+
+async function updateAccountBudget(
+  accountId: string,
+  values: { monthly_budget: number | null } | { category_budgets: Record<string, number> }
+) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("accounts")
+    .update(values)
+    .eq("id", accountId)
+    .select("id");
+  if (error) {
+    throw new Error(
+      error.code === "42703" || error.code === "PGRST204" ? MISSING_ACCOUNT_BUDGETS : error.message
+    );
+  }
+  if (!data?.length) throw new Error("No encontramos esa cuenta");
+}
+
+/** Saves an account's monthly budget; null removes it. */
+export async function setMonthlyBudget(accountId: string, amount: number | null) {
   if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
     throw new Error("Ingresá un monto válido");
   }
 
-  if (await isDemo()) {
-    demoStore.setMonthlyBudget(amount);
-    revalidatePath("/dashboard");
-    return;
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("No autenticado");
-
-  const { error } = await supabase.from("user_settings").upsert({
-    user_id: user.id,
-    monthly_budget: amount,
-    updated_at: new Date().toISOString(),
-  });
-
-  if (error) {
-    throw new Error(
-      error.code === "42P01" || error.message.includes("user_settings")
-        ? "Falta crear la tabla del presupuesto en Supabase (corré el SQL 002)."
-        : error.message
-    );
-  }
+  if (await isDemo()) demoStore.setAccountBudget(accountId, amount);
+  else await updateAccountBudget(accountId, { monthly_budget: amount });
 
   revalidatePath("/dashboard");
 }
@@ -91,31 +90,15 @@ export async function setDollarKind(kind: "blue" | "oficial") {
   revalidatePath("/dashboard", "layout");
 }
 
-/** Saves the monthly budget of each expense category (null removes it). */
-export async function setCategoryBudgets(entries: { id: string; budget: number | null }[]) {
-  for (const e of entries) {
-    if (e.budget !== null && (!Number.isFinite(e.budget) || e.budget < 0)) {
-      throw new Error("Ingresá montos válidos");
-    }
+/** Saves an account's limit per category; categories left out have none. */
+export async function setCategoryBudgets(accountId: string, budgets: Record<string, number>) {
+  for (const amount of Object.values(budgets)) {
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error("Ingresá montos válidos");
   }
 
-  if (await isDemo()) {
-    for (const e of entries) demoStore.setCategoryBudget(e.id, e.budget);
-    revalidatePath("/dashboard", "layout");
-    return;
-  }
+  if (await isDemo()) demoStore.setCategoryBudgets(accountId, budgets);
+  else await updateAccountBudget(accountId, { category_budgets: budgets });
 
-  const supabase = await createClient();
-  for (const e of entries) {
-    const { error } = await supabase.from("categories").update({ monthly_budget: e.budget }).eq("id", e.id);
-    if (error) {
-      throw new Error(
-        error.code === "42703" || error.code === "PGRST204" || error.message.includes("monthly_budget")
-          ? "Falta agregar el presupuesto por categoría en Supabase (corré el SQL 004)."
-          : error.message
-      );
-    }
-  }
   revalidatePath("/dashboard", "layout");
 }
 

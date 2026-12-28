@@ -26,17 +26,13 @@ const demoCategories: Category[] = [
   { id: uid(), user_id: DEMO_USER_ID, name: "Otros gastos", kind: "expense", color: "#64748b", created_at: now },
 ];
 
-for (const [name, budget] of [["Comida", 180000], ["Entretenimiento", 100000], ["Transporte", 70000], ["Servicios", 150000]] as const) {
-  demoCategories.find((c) => c.name === name)!.monthly_budget = budget;
-}
-
 function categoryId(name: string) {
   return demoCategories.find((c) => c.name === name)!.id;
 }
 
 const demoAccounts: Account[] = [
-  { id: uid(), user_id: DEMO_USER_ID, name: "Cuenta corriente", type: "bank", currency: "ARS", initial_balance: 1200000, created_at: now },
-  { id: uid(), user_id: DEMO_USER_ID, name: "Efectivo", type: "cash", currency: "ARS", initial_balance: 80000, created_at: now },
+  { id: uid(), user_id: DEMO_USER_ID, name: "Cuenta corriente", type: "bank", currency: "ARS", initial_balance: 1200000, created_at: now, monthly_budget: 1500000, category_budgets: { [categoryId("Comida")]: 180000, [categoryId("Entretenimiento")]: 100000, [categoryId("Servicios")]: 150000 } },
+  { id: uid(), user_id: DEMO_USER_ID, name: "Efectivo", type: "cash", currency: "ARS", initial_balance: 80000, created_at: now, monthly_budget: 400000, category_budgets: { [categoryId("Transporte")]: 70000 } },
   { id: uid(), user_id: DEMO_USER_ID, name: "Ahorro en dólares", type: "savings", currency: "USD", initial_balance: 1200, created_at: now },
 ];
 
@@ -144,15 +140,19 @@ const demoRecurring: RecurringTransaction[] = [
   { id: uid(), user_id: DEMO_USER_ID, account_id: accountId("Efectivo"), category_id: categoryId("Entretenimiento"), type: "expense", amount: 20000, description: "Streaming", day_of_month: 15, active: false, last_generated_month: thisMonth, created_at: now },
 ];
 
-let demoMonthlyBudget: number | null = 1500000;
 const demoMonthStarts: Record<string, number> = {};
 
 export const demoStore = {
-  getMonthlyBudget(): number | null {
-    return demoMonthlyBudget;
+  getGeneralBudget(): number | null {
+    return null;
   },
-  setMonthlyBudget(amount: number | null) {
-    demoMonthlyBudget = amount;
+  setAccountBudget(accountId: string, amount: number | null) {
+    const account = demoAccounts.find((a) => a.id === accountId);
+    if (account) account.monthly_budget = amount;
+  },
+  setCategoryBudgets(accountId: string, budgets: Record<string, number>) {
+    const account = demoAccounts.find((a) => a.id === accountId);
+    if (account) account.category_budgets = budgets;
   },
   getMonthStarts(): Record<string, number> {
     return demoMonthStarts;
@@ -245,10 +245,6 @@ export const demoStore = {
     }
   },
 
-  setCategoryBudget(categoryId: string, budget: number | null) {
-    const category = demoCategories.find((c) => c.id === categoryId);
-    if (category) category.monthly_budget = budget;
-  },
   createCategory(data: Pick<Category, "name" | "kind" | "color">) {
     const category: Category = { id: uid(), user_id: DEMO_USER_ID, created_at: new Date().toISOString(), ...data };
     demoCategories.push(category);
