@@ -74,7 +74,7 @@
   --border: oklch(0.91 0.004 270);
   --input: oklch(0.89 0.004 270);
   --ring: oklch(0.66 0.15 163);
-  /* One green family + neutrals; amber/red only for budget status. */
+  /* One green family + neutrals; amber/red only for errors and warnings. */
   --chart-1: oklch(0.66 0.15 163);
   --chart-2: oklch(0.72 0.006 270);
   --chart-3: oklch(0.82 0.005 270);

@@ -114,13 +114,12 @@ export function TransactionDialog({
     formData.set("type", type);
     startTransition(async () => {
       try {
-        const { warning } = await createTransaction(formData);
+        await createTransaction(formData);
         try {
           localStorage.setItem(LAST_ACCOUNT_KEY, String(formData.get("account_id")));
         } catch {}
         toast.success("Movimiento registrado");
         setMedium(null);
-        if (warning) toast.warning(warning, { duration: 8000 });
         setOpen(false);
       } catch (err) {
         toast.error(
