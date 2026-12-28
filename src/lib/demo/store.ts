@@ -130,8 +130,9 @@ const demoTransactions: Transaction[] = demoTransactionSeeds.map(
 );
 
 const demoGoals: SavingsGoal[] = [
-  { id: uid(), user_id: DEMO_USER_ID, name: "Fondo de emergencia", target_amount: 3000000, current_amount: 850000, target_date: null, created_at: now },
-  { id: uid(), user_id: DEMO_USER_ID, name: "Vacaciones", target_amount: 800000, current_amount: 200000, target_date: daysAgo(-90), created_at: now },
+  { id: uid(), user_id: DEMO_USER_ID, name: "Fondo de emergencia", target_amount: 3000000, current_amount: 850000, target_date: null, account_id: accountId("Cuenta corriente"), currency: "ARS", created_at: now },
+  { id: uid(), user_id: DEMO_USER_ID, name: "Vacaciones", target_amount: 800000, current_amount: 200000, target_date: daysAgo(-90), account_id: accountId("Efectivo"), currency: "ARS", created_at: now },
+  { id: uid(), user_id: DEMO_USER_ID, name: "Notebook nueva", target_amount: 1000, current_amount: 350, target_date: null, account_id: accountId("Ahorro en dólares"), currency: "USD", created_at: now },
 ];
 
 const thisMonth = new Date().toISOString().slice(0, 7);
@@ -200,6 +201,7 @@ export const demoStore = {
     for (let i = demoRecurring.length - 1; i >= 0; i--) {
       if (demoRecurring[i].account_id === accountId) demoRecurring.splice(i, 1);
     }
+    for (const g of demoGoals) if (g.account_id === accountId) g.account_id = null;
   },
 
   getTrash(): TrashItem[] {
@@ -272,10 +274,14 @@ export const demoStore = {
     if (idx >= 0) demoRecurring.splice(idx, 1);
   },
 
-  createGoal(data: Pick<SavingsGoal, "name" | "target_amount" | "target_date">) {
+  createGoal(data: Pick<SavingsGoal, "name" | "target_amount" | "target_date" | "account_id" | "currency">) {
     const goal: SavingsGoal = { id: uid(), user_id: DEMO_USER_ID, created_at: new Date().toISOString(), current_amount: 0, ...data };
     demoGoals.push(goal);
     return goal;
+  },
+  setGoalAccount(goalId: string, account_id: string) {
+    const goal = demoGoals.find((g) => g.id === goalId);
+    if (goal) goal.account_id = account_id;
   },
   addContribution(goalId: string, amount: number) {
     const goal = demoGoals.find((g) => g.id === goalId);

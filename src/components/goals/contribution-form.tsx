@@ -7,7 +7,7 @@ import { MoneyInput } from "@/components/money-input";
 import { addContribution } from "@/app/dashboard/goals/actions";
 import { errorMessage } from "@/lib/action-error";
 
-export function ContributionForm({ goalId }: { goalId: string }) {
+export function ContributionForm({ goalId, currency }: { goalId: string; currency: string }) {
   const [amount, setAmount] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -32,9 +32,10 @@ export function ContributionForm({ goalId }: { goalId: string }) {
     <div className="flex items-center gap-2">
       <MoneyInput
         placeholder="Monto"
+        currency={currency}
         value={amount}
         onCleanChange={setAmount}
-        className="w-36"
+        className="min-w-0 max-w-40 flex-1"
       />
       <Button size="sm" variant="outline" disabled={pending} onClick={() => submit(1)}>
         + Ahorrar

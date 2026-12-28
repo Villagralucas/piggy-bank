@@ -8,7 +8,6 @@ import { accountBalance } from "@/lib/balances";
 import { balanceByMedium } from "@/lib/medium";
 import { formatCurrency } from "@/lib/utils";
 import { getDollarRates, toPesos } from "@/lib/dollar";
-import { DollarQuotes } from "@/components/dollar/dollar-quotes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AccountDialog } from "@/components/accounts/account-dialog";
 import { ResetAccountsDialog } from "@/components/accounts/reset-accounts-dialog";
@@ -34,24 +33,28 @@ export default async function AccountsPage() {
   let accountsList: Account[];
   let transactionsList: Transaction[];
   let recurringAccountIds: string[];
+  let goalAccountIds: string[];
   let trash: { enabled: boolean; items: TrashItem[] };
 
   if (await isDemo()) {
     accountsList = demoStore.getAccounts();
     transactionsList = demoStore.getTransactions();
     recurringAccountIds = demoStore.getRecurring().map((r) => r.account_id);
+    goalAccountIds = demoStore.getGoals().flatMap((g) => g.account_id ?? []);
     trash = { enabled: true, items: demoStore.getTrash() };
   } else {
     const supabase = await createClient();
-    const [{ data: accounts }, { data: transactions }, { data: recurring }, trashResult] = await Promise.all([
+    const [{ data: accounts }, { data: transactions }, { data: recurring }, { data: goals }, trashResult] = await Promise.all([
       supabase.from("accounts").select("*").order("created_at", { ascending: true }),
       fetchAllTransactions(supabase).then((data) => ({ data })),
       supabase.from("recurring_transactions").select("account_id"),
+      supabase.from("savings_goals").select("account_id"),
       fetchTrash(supabase),
     ]);
     accountsList = (accounts ?? []) as Account[];
     transactionsList = (transactions ?? []) as Transaction[];
     recurringAccountIds = ((recurring ?? []) as { account_id: string }[]).map((r) => r.account_id);
+    goalAccountIds = ((goals ?? []) as { account_id: string | null }[]).flatMap((g) => g.account_id ?? []);
     trash = trashResult;
   }
 
@@ -59,6 +62,7 @@ export default async function AccountsPage() {
     ids.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map<string, number>());
   const txCount = countBy(transactionsList.map((t) => t.account_id));
   const recurringCount = countBy(recurringAccountIds);
+  const goalCount = countBy(goalAccountIds);
 
   const [rates, selected] = await Promise.all([getDollarRates(), getSelectedAccount(accountsList)]);
   const balances = new Map(accountsList.map((a) => [a.id, accountBalance(a, transactionsList)]));
@@ -66,36 +70,8 @@ export default async function AccountsPage() {
   // At $ 0 in total and in both cash and digital: nothing left to reset.
   const isZero = (id: string) =>
     [balances.get(id)!, splits.get(id)!.cash, splits.get(id)!.digital].every((n) => Math.round(n * 100) === 0);
-  const hasUsd = accountsList.some((a) => a.currency === "USD");
-  const totalPesos = accountsList.reduce(
-    (sum, a) => (a.currency === "USD" && !rates ? sum : sum + toPesos(balances.get(a.id)!, a.currency, rates)),
-    0
-  );
-
   return (
     <div className="flex flex-col gap-6">
-    <Card className="finance-card">
-      <CardContent className="grid gap-4 md:grid-cols-[1fr_minmax(0,26rem)] md:items-center">
-        <div>
-          <p className="finance-label">Total en pesos</p>
-          <p className="mt-2 font-heading text-3xl font-semibold tracking-tight tabular-nums">
-            {formatCurrency(totalPesos)}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {!hasUsd
-              ? "Si tenés ahorros en dólares, creá una cuenta en USD y la sumamos en pesos."
-              : rates
-                ? `Tus dólares convertidos al ${rates.selected.kind === "blue" ? "blue" : "oficial"} compra (${formatCurrency(rates.selected.buy)}).`
-                : "No pudimos traer la cotización: el total no incluye tus cuentas en dólares."}
-          </p>
-        </div>
-        {rates ? (
-          <DollarQuotes rates={rates} />
-        ) : (
-          <p className="text-sm text-muted-foreground">Cotización del dólar no disponible ahora.</p>
-        )}
-      </CardContent>
-    </Card>
     <Card className="finance-card">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="font-heading text-xl">Cuentas</CardTitle>
@@ -144,6 +120,11 @@ export default async function AccountsPage() {
                       trash.enabled
                         ? `Junto con la cuenta se van a la papelera ${whatGoesWith(txCount.get(account.id) ?? 0, recurringCount.get(account.id) ?? 0)}. Podés restaurar todo durante ${TRASH_DAYS} días.`
                         : `Junto con la cuenta se borran para siempre ${whatGoesWith(txCount.get(account.id) ?? 0, recurringCount.get(account.id) ?? 0)}. No se puede deshacer.`
+                    }
+                    description={
+                      goalCount.has(account.id)
+                        ? "Sus metas de ahorro no se borran: quedan sin cuenta y les podés elegir otra."
+                        : undefined
                     }
                     confirmLabel={trash.enabled ? "Mandar a la papelera" : "Borrar todo"}
                     successMessage={trash.enabled ? "Cuenta en la papelera" : "Cuenta eliminada"}
