@@ -6,6 +6,8 @@ import { syncRecurring } from "@/lib/recurring";
 import type { Account, Category, Transaction } from "@/lib/types";
 import { getSelectedAccount } from "@/lib/selected-account";
 import { AccountSwitcher } from "@/components/accounts/account-switcher";
+import { ReportDownload } from "@/components/reports/report-download";
+import { formatRange, PERIOD_LABELS, periodRange, REPORT_PERIODS } from "@/lib/report-period";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   SpendingByCategoryChart,
@@ -93,7 +95,19 @@ export default async function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-4 lg:gap-5">
-    <AccountSwitcher accounts={accountsList} selectedId={selected?.id ?? null} />
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <AccountSwitcher accounts={accountsList} selectedId={selected?.id ?? null} />
+      {selected && (
+        <ReportDownload
+          accountId={selected.id}
+          options={REPORT_PERIODS.map((period) => ({
+            period,
+            label: PERIOD_LABELS[period],
+            range: formatRange(periodRange(period)),
+          }))}
+        />
+      )}
+    </div>
     <div className="grid gap-6 xl:grid-cols-5">
       <Card className="finance-card xl:col-span-2">
         <CardHeader>
