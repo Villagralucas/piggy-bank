@@ -145,6 +145,16 @@ export function ReportPdf({ account, currency, periodLabel, periodNoun, from, to
           ))}
         </View>
 
+        {movements.length === 0 && <Text style={s.muted}>No hay movimientos en estas fechas.</Text>}
+        <MovementsTable
+          title="Ingresos"
+          totalLabel={`Total que entró en ${periodNoun}`}
+          total={income}
+          currency={currency}
+          movements={movements.filter((m) => m.type === "income")}
+          color={GREEN}
+        />
+
         {categories.length > 0 && (
           <View style={{ marginBottom: 18 }}>
             <Text style={s.section} minPresenceAhead={40}>En qué se te fue</Text>
@@ -165,21 +175,12 @@ export function ReportPdf({ account, currency, periodLabel, periodNoun, from, to
           </View>
         )}
 
-        {movements.length === 0 && <Text style={s.muted}>No hay movimientos en estas fechas.</Text>}
         <MovementsTable
           title="Gastos"
           totalLabel={`Total gastado en ${periodNoun}`}
           total={expenses}
           currency={currency}
           movements={movements.filter((m) => m.type === "expense")}
-        />
-        <MovementsTable
-          title="Ingresos"
-          totalLabel={`Total que entró en ${periodNoun}`}
-          total={income}
-          currency={currency}
-          movements={movements.filter((m) => m.type === "income")}
-          color={GREEN}
         />
 
         <View style={s.footer} fixed>
